@@ -22,6 +22,8 @@ internal fun McpAppInteractiveView(
     resource: McpAppResource,
     dispatcher: McpAppDispatcher,
     modifier: Modifier = Modifier,
+    input: kotlinx.serialization.json.JsonObject,
+    result: kotlinx.serialization.json.JsonObject,
 ) {
     key(resource, dispatcher) {
         val scope = androidx.compose.runtime.remember {
@@ -52,7 +54,7 @@ internal fun McpAppInteractiveView(
                             "text/plain", "UTF-8", ByteArrayInputStream(byteArrayOf())
                         )
                     }
-                    if (McpAppBridge.install(this, scope, dispatcher)) {
+                    if (McpAppBridge.install(this, scope, dispatcher, input, result)) {
                         settings.javaScriptEnabled = true
                         loadDataWithBaseURL(
                             McpAppBridge.ORIGIN + "/", McpAppWrapper.html(resource.html),
