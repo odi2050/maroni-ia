@@ -116,6 +116,11 @@ class McpManager(
     }
 
     suspend fun callTool(serverId: Uuid, toolName: String, args: JsonObject): List<UIMessagePart> {
+        val allowed = settingsStore.settingsFlow.value.mcpServers.any { server ->
+            server.id == serverId && server.commonOptions.enable &&
+                server.commonOptions.tools.any { it.name == toolName && it.enable && it.modelVisible }
+        }
+        if (!allowed) return listOf(UIMessagePart.Text("MCP tool is not permitted for model execution"))
         val result = try {
             sessionRegistry.callTool(serverId, toolName, args)
         } catch (e: CancellationException) {
@@ -148,7 +153,7 @@ class McpManager(
         require(serverId in assistant.mcpServers)
         require(toolName == originatingTool)
         val allowed = getAllAvailableTools(assistant).any {
-            it.first == serverId && it.third.name == toolName
+            it.first == serverId && it.third.name == toolName && it.third.appVisible
         }
         require(allowed)
         requireNotNull(sessionRegistry.readAppResource(serverId, originatingTool))
