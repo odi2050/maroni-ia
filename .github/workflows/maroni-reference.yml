@@ -1,7 +1,5 @@
 name: Maroni alpha debug
 on:
-  push:
-    branches: [develop]
   workflow_dispatch:
 concurrency:
   group: maroni-reference-${{ github.ref }}
@@ -10,7 +8,6 @@ permissions:
   contents: read
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
