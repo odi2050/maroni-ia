@@ -289,6 +289,7 @@ class SettingsStore internal constructor(
                 val base = persisted
                 if (latest !== base) {
                     dataStore.edit { preferences ->
+                        if (encryptSecrets) preferences.decryptMaroniSecretsInPlace()
                         preferences.putSettings(latest, base)
                         if (encryptSecrets) preferences.encryptMaroniSecrets()
                     }
@@ -381,7 +382,7 @@ class SettingsStore internal constructor(
 
 
 // Encrypt complete credential-bearing fields, including custom provider headers.
-private val maroniSecretFields = with(SettingsStore) {
+private val maroniSecretFields = with(SettingsStore.Companion) {
     listOf(PROVIDERS, ASSISTANTS, NETWORK_SETTING, SEARCH_SERVICES, SEARCH_COMMON, MCP_SERVERS,
         WEBDAV_CONFIG, S3_CONFIG, UPLOAD_S3_CONFIG, MEDIA_GENERATION_PROVIDERS,
         TTS_PROVIDERS, ASR_PROVIDERS, WEB_SERVER_ACCESS_PASSWORD)
@@ -394,9 +395,13 @@ private fun MutablePreferences.encryptMaroniSecrets() {
     }
 }
 
-private fun Preferences.decryptMaroniSecrets(): Preferences = toMutablePreferences().apply {
+private fun MutablePreferences.decryptMaroniSecretsInPlace() {
     for (key in maroniSecretFields) {
         val value = this[key] ?: continue
-        this[key] = MaroniSecretCipher.decrypt(value)
+        if (value.startsWith("maroni:v1:")) this[key] = MaroniSecretCipher.decrypt(value)
     }
+}
+
+private fun Preferences.decryptMaroniSecrets(): Preferences = toMutablePreferences().apply {
+    decryptMaroniSecretsInPlace()
 }
