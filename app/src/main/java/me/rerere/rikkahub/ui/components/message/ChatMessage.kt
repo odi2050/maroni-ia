@@ -413,12 +413,16 @@ private fun MessagePartsBlock(
                         if (tool.isExecuted && tool.approvalState !is me.rerere.ai.ui.ToolApprovalState.Denied &&
                             tool.toolCallId.isNotBlank()) {
                             val match = manager.getAllAvailableTools(assistant).singleOrNull { (id, _, candidate) ->
-                                McpToolAlias.encode(id, candidate.name) == tool.toolName
+                                candidate.appVisible && McpToolAlias.encode(id, candidate.name) == tool.toolName
                             }
                             if (match != null) {
                                 val serverId = match.first
                                 key(tool.toolCallId, serverId) {
-                                    McpAppConversationPanel(
+                                    var appOpen by remember { mutableStateOf(false) }
+                                    androidx.compose.material3.TextButton(onClick = { appOpen = !appOpen }) {
+                                        Text(stringResource(if (appOpen) R.string.maroni_mcp_close else R.string.maroni_mcp_open))
+                                    }
+                                    if (appOpen) McpAppConversationPanel(
                                         manager = manager,
                                         assistant = assistant,
                                         serverId = serverId,
