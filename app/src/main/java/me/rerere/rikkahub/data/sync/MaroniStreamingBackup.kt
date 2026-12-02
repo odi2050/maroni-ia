@@ -24,6 +24,15 @@ internal object MaroniStreamingBackup {
         } finally { key.fill(0) }
     }
 
+    suspend fun encryptArchive(output: OutputStream, password: CharArray, write: suspend (OutputStream) -> Unit) {
+        val salt = ByteArray(SALT_SIZE).also { SecureRandom().nextBytes(it) }
+        val header = magic + salt
+        output.write(header)
+        primitive(password, salt).newEncryptingStream(output, header).use { encrypted ->
+            write(encrypted)
+        }
+    }
+
     fun encrypt(input: InputStream, output: OutputStream, password: CharArray) {
         val salt = ByteArray(SALT_SIZE).also { SecureRandom().nextBytes(it) }
         val header = magic + salt
