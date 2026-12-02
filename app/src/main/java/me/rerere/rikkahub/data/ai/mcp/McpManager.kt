@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.oauth.CustomTabsOAuthAuthorizationLauncher
 import me.rerere.oauth.OAuthHttpClient
@@ -133,6 +134,29 @@ class McpManager(
 
     internal suspend fun readAppResource(serverId: Uuid, toolName: String): McpAppResource? =
         sessionRegistry.readAppResource(serverId, toolName)
+
+    /** UI calls are scoped to the originating assistant, server and tool.
+     * The caller must obtain explicit user confirmation before invoking this method.
+     */
+    internal suspend fun callAppTool(
+        assistant: Assistant,
+        serverId: Uuid,
+        originatingTool: String,
+        toolName: String,
+        args: JsonObject,
+    ): kotlinx.serialization.json.JsonElement {
+        require(serverId in assistant.mcpServers)
+        require(toolName == originatingTool)
+        val allowed = getAllAvailableTools(assistant).any {
+            it.first == serverId && it.third.name == toolName
+        }
+        require(allowed)
+        requireNotNull(sessionRegistry.readAppResource(serverId, originatingTool))
+        return Json.encodeToJsonElement(
+            io.modelcontextprotocol.kotlin.sdk.types.CallToolResult.serializer(),
+            sessionRegistry.callTool(serverId, toolName, args),
+        )
+    }
 
     suspend fun addClient(config: McpServerConfig) = sessionRegistry.addClient(config)
 
