@@ -330,6 +330,14 @@ private fun SettingProviderConfigPage(
                 }
             )
 
+            if ((internalProvider as? ProviderSetting.OpenAI)?.baseUrl?.trim()?.startsWith("http://", ignoreCase = true) == true) {
+                Text(
+                    text = stringResource(R.string.maroni_http_warning),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+
             // 账号类的额度查询写死在 Provider 里，没有这一项
             (internalProvider as? ProviderSetting.ApiKey)?.let { apiKeyProvider ->
                 SettingProviderQuotaQuery(
