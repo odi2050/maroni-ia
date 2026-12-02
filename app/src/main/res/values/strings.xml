@@ -1939,4 +1939,7 @@
   <string name="maroni_http_warning">HTTP is not encrypted. API keys and messages may be intercepted. Prefer HTTPS, especially outside a trusted local network.</string>
     <string name="maroni_slogan">Your AI. Your data. Your freedom.</string>
     <string name="maroni_upstream_credit">Based on the open-source RikkaHub project.</string>
+    <string name="maroni_mcp_confirm_title">Allow MCP app action?</string>
+    <string name="maroni_mcp_allow_once">Allow once</string>
+    <string name="maroni_mcp_deny">Deny</string>
 </resources>
