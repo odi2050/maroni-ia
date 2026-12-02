@@ -298,4 +298,6 @@
     <string name="maroni_mcp_deny">Refuser</string>
     <string name="maroni_mcp_expand">Plein écran</string>
     <string name="maroni_mcp_collapse">Retour à la conversation</string>
+    <string name="maroni_mcp_open">Ouvrir l’interface interactive</string>
+    <string name="maroni_mcp_close">Fermer l’interface interactive</string>
 </resources>
