@@ -42,6 +42,42 @@ class BackupManager(
 ) {
     private val restoreMutex = Mutex()
 
+    /** Portable encrypted export. Bounded until streaming encryption is integrated. */
+    internal suspend fun createEncryptedBackup(includeDatabase: Boolean, includeFiles: Boolean, password: CharArray): File =
+        withContext(Dispatchers.IO) {
+            require(password.isNotEmpty()) { "Backup password required" }
+            val plain = createBackup(includeDatabase, includeFiles)
+            var encrypted: File? = null
+            try {
+                require(plain.length() <= MAX_ENCRYPTED_BACKUP_BYTES) { "Backup exceeds current encrypted export size limit" }
+                val bytes = plain.readBytes()
+                try {
+                    val payload = MaroniBackupCipher.encrypt(bytes, password)
+                    val target = File.createTempFile("maroni_backup_", ".maroni", context.cacheDir)
+                    encrypted = target
+                    FileOutputStream(target).use { it.write(payload); it.fd.sync() }
+                    target
+                } finally { bytes.fill(0) }
+            } catch (e: Throwable) {
+                encrypted?.delete()
+                throw e
+            } finally { plain.delete() }
+        }
+
+    /** Authenticate the complete payload before passing it to the restore pipeline. */
+    internal suspend fun stageEncryptedRestore(archive: File, includeDatabase: Boolean, includeFiles: Boolean, password: CharArray) =
+        withContext(Dispatchers.IO) {
+            require(archive.length() <= MAX_ENCRYPTED_BACKUP_BYTES + 128) { "Encrypted backup exceeds current size limit" }
+            val bytes = MaroniBackupCipher.decrypt(archive.readBytes(), password)
+            try {
+                val plain = File.createTempFile("maroni_restore_", ".zip", context.cacheDir)
+                try {
+                    FileOutputStream(plain).use { it.write(bytes); it.fd.sync() }
+                    stageRestore(plain, includeDatabase, includeFiles)
+                } finally { plain.delete() }
+            } finally { bytes.fill(0) }
+        }
+
     suspend fun createBackup(includeDatabase: Boolean, includeFiles: Boolean): File = withContext(Dispatchers.IO) {
         val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
         val archive = File.createTempFile("backup_${timestamp}_", ".zip", context.cacheDir)
@@ -200,6 +236,7 @@ class BackupManager(
 
     companion object {
         private const val TAG = "BackupManager"
+        private const val MAX_ENCRYPTED_BACKUP_BYTES = 16L * 1024 * 1024
 
         private val ATTACHMENT_FOLDERS =
             listOf(FileFolders.UPLOAD, FileFolders.SKILLS, FileFolders.FONTS, FileFolders.MEDIA_CREATION)
