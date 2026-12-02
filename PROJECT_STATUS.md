@@ -18,3 +18,15 @@
 ## Référence validée — 2026-12-02
 
 Run 46952491402, commit 33f00e7 : succès de la compilation GithubDebug, tâche de tests JVM et upload APK de référence. Les tests sur appareil et la sécurité applicative restent non validés. Prochaine étape : modifications ciblées de confidentialité et identité, avec CI après chaque lot. Ne pas distribuer l'APK de référence comme Maroni IA.
+
+## État actuel — développement sans compilation
+
+- Référence amont compilée avec succès (run 46952491402). Premier build Maroni (46963384141) en échec sur références Firebase ; corrections enregistrées mais non compilées.
+- Identité Maroni IA, applicationId indépendant, logo pirogue, slogan et page À propos ; français partiel, autres langues conservées.
+- Fournisseurs Mistral, Albert, Ollama et vLLM ajoutés ; compatibilité non testée.
+- Firebase retiré, appels sponsors neutralisés, rafraîchissement models.dev automatique désactivé, endpoint RikkaHubAPI vide neutralisé. Audit réseau non exhaustif.
+- HTTP et HTTPS autorisés ; avertissements OpenAI compatible et MCP ; redirections inter-protocoles désactivées dans les moteurs configurés.
+- Chiffrement des champs sensibles DataStore via Keystore, marqueur explicite de version ; non testé. Conversations non chiffrées par ce mécanisme.
+- Sauvegardes : primitive et tests écrits, intégration et streaming non réalisés. Les exports actuels restent non chiffrés.
+- Workflow vérifié en déclenchement manuel uniquement. Ne lancer ni compilation ni tests avant autorisation explicite du propriétaire.
+- Restent notamment : sauvegardes, audit MCP et OAuth, traductions, mise à jour indépendante, audit des dépendances et validation sur appareil.
