@@ -17,6 +17,8 @@ internal fun McpAppConversationPanel(
     toolName: String,
     invocationId: String,
     modifier: Modifier = Modifier,
+    input: JsonObject,
+    result: JsonObject,
 ) {
     val resource by produceState<McpAppResource?>(null, manager, assistant, serverId, toolName, invocationId) {
         value = null
@@ -62,5 +64,7 @@ internal fun McpAppConversationPanel(
             manager.callAppTool(assistant, serverId, toolName, name, args)
         },
         modifier = modifier,
+        input = input,
+        result = result,
     )
 }
