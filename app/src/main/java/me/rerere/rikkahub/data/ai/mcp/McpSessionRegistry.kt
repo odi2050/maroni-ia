@@ -183,11 +183,18 @@ internal class McpSessionRegistry(
         val tool = client.listTools().tools.find { it.name == toolName } ?: return null
         val serialized = Json.encodeToJsonElement(tool) as? JsonObject ?: return null
         val metadata = McpAppMetadata.parse(serialized["_meta"] as? JsonObject) ?: return null
+        if (!metadata.appVisible) return null
+        if (sessions[serverId]?.client !== client) return null
         val response = client.readResource(
             ReadResourceRequest(params = ReadResourceRequestParams(uri = metadata.resourceUri)),
             RequestOptions(timeout = 30.seconds),
         )
         val payload = Json.encodeToJsonElement(response) as? JsonObject ?: return null
+        if (sessions[serverId]?.client !== client ||
+            settingsStore.settingsFlow.value.mcpServers.none { server ->
+                server.id == serverId && server.commonOptions.enable &&
+                    server.commonOptions.tools.any { it.name == toolName && it.enable }
+            }) return null
         return McpAppResource.parse(metadata, payload)
     }
 
