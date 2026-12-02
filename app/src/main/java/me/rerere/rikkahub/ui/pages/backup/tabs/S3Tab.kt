@@ -37,6 +37,7 @@ fun S3Tab(
     val scope = rememberCoroutineScope()
     var showBackupFiles by remember { mutableStateOf(false) }
     var restoringItemId by remember { mutableStateOf<String?>(null) }
+    var pendingRestore by remember { mutableStateOf<me.rerere.rikkahub.data.sync.S3BackupItem?>(null) }
     var showPassword by remember { mutableStateOf(false) }
     var isBackingUp by remember { mutableStateOf(false) }
 
@@ -122,32 +123,44 @@ fun S3Tab(
                     }
                 }
             },
-            onRestore = { item ->
-                scope.launch {
-                    restoringItemId = item.displayName
-                    runCatching {
-                        vm.restoreFromS3(item = item)
-                        toaster.show(
-                            context.getString(R.string.backup_page_restore_success),
-                            type = ToastType.Success
-                        )
-                        showBackupFiles = false
-                        onShowRestartDialog()
-                    }.onFailure { err ->
-                        err.printStackTrace()
-                        toaster.show(
-                            context.getString(
-                                R.string.backup_page_restore_failed,
-                                err.message ?: ""
-                            ),
-                            type = ToastType.Error
-                        )
-                    }
-                    restoringItemId = null
-                }
-            },
+            onRestore = { item -> pendingRestore = item },
             onDismiss = { showBackupFiles = false },
         )
+    }
+    pendingRestore?.let { item ->
+        val restore: (CharArray?) -> Unit = { password ->
+            pendingRestore = null
+            scope.launch {
+                restoringItemId = item.displayName
+                try {
+                    vm.restoreFromS3(item = item, password = password)
+                    toaster.show(context.getString(R.string.backup_page_restore_success), type = ToastType.Success)
+                    showBackupFiles = false
+                    onShowRestartDialog()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    toaster.show(context.getString(R.string.backup_page_restore_failed, e.message ?: ""), type = ToastType.Error)
+                } finally {
+                    password?.fill('\u0000')
+                    restoringItemId = null
+                }
+            }
+        }
+        if (item.displayName.endsWith(".maroni", ignoreCase = true)) {
+            me.rerere.rikkahub.ui.pages.backup.components.BackupPasswordDialog(
+                creating = false, onDismiss = { pendingRestore = null },
+                onPassword = { restore(it) }
+            )
+        } else {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { pendingRestore = null },
+                title = { androidx.compose.material3.Text(stringResource(R.string.maroni_legacy_backup)) },
+                text = { androidx.compose.material3.Text(stringResource(R.string.maroni_legacy_backup_notice)) },
+                confirmButton = { androidx.compose.material3.TextButton(onClick = { restore(null) }) { androidx.compose.material3.Text(stringResource(R.string.confirm)) } },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { pendingRestore = null }) { androidx.compose.material3.Text(stringResource(R.string.cancel)) } }
+            )
+        }
     }
     if (showPassword) {
         me.rerere.rikkahub.ui.pages.backup.components.BackupPasswordDialog(
