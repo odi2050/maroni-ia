@@ -41,6 +41,13 @@ class BackupManager(
     private val json: Json,
 ) {
     private val restoreMutex = Mutex()
+    private val temporaryRoot = File(context.cacheDir, "maroni_backup_private")
+
+    init {
+        // This directory contains only transient backup work, never pending restores.
+        temporaryRoot.deleteRecursively()
+        check(temporaryRoot.isDirectory || temporaryRoot.mkdirs()) { "Cannot create backup workspace" }
+    }
 
     /** Portable encrypted export using bounded-memory authenticated streaming. */
     internal suspend fun createEncryptedBackup(includeDatabase: Boolean, includeFiles: Boolean, password: CharArray): File =
@@ -64,7 +71,7 @@ class BackupManager(
     /** Authenticate all segments before passing plaintext to the restore pipeline. */
     internal suspend fun stageEncryptedRestore(archive: File, includeDatabase: Boolean, includeFiles: Boolean, password: CharArray) =
         withContext(Dispatchers.IO) {
-            val plain = File.createTempFile("maroni_restore_", ".zip", context.cacheDir)
+            val plain = File.createTempFile("maroni_restore_", ".zip", temporaryRoot)
             try {
                 val header = ByteArray(15)
                 java.io.DataInputStream(archive.inputStream()).use { it.readFully(header) }
@@ -102,7 +109,7 @@ class BackupManager(
     }
 
     private suspend fun writeBackupArchive(output: java.io.OutputStream, includeDatabase: Boolean, includeFiles: Boolean) {
-        val staging = Files.createTempDirectory(context.cacheDir.toPath(), "backup-").toFile()
+        val staging = Files.createTempDirectory(temporaryRoot.toPath(), "backup-").toFile()
         try {
             val settings = settingsStore.awaitLoaded()
             ZipOutputStream(output).use { zip ->
