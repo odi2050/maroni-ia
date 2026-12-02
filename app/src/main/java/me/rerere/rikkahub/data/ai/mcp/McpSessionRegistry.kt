@@ -33,6 +33,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.encodeToJsonElement
+import io.modelcontextprotocol.kotlin.sdk.types.ReadResourceRequest
+import io.modelcontextprotocol.kotlin.sdk.types.ReadResourceRequestParams
 import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import java.util.concurrent.ConcurrentHashMap
@@ -167,6 +171,24 @@ internal class McpSessionRegistry(
             }
             throw e
         }
+    }
+
+    internal suspend fun readAppResource(serverId: Uuid, toolName: String): McpAppResource? {
+        val config = settingsStore.settingsFlow.value.mcpServers.find {
+            it.id == serverId && it.commonOptions.enable &&
+                it.commonOptions.tools.any { tool -> tool.name == toolName && tool.enable }
+        } ?: return null
+        val session = sessions[config.id] ?: return null
+        val client = session.client ?: return null
+        val tool = client.listTools().tools.find { it.name == toolName } ?: return null
+        val serialized = Json.encodeToJsonElement(tool) as? JsonObject ?: return null
+        val metadata = McpAppMetadata.parse(serialized["_meta"] as? JsonObject) ?: return null
+        val response = client.readResource(
+            ReadResourceRequest(params = ReadResourceRequestParams(uri = metadata.resourceUri)),
+            RequestOptions(timeout = 30.seconds),
+        )
+        val payload = Json.encodeToJsonElement(response) as? JsonObject ?: return null
+        return McpAppResource.parse(metadata, payload)
     }
 
     suspend fun addClient(configInput: McpServerConfig) {
