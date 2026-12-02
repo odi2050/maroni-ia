@@ -234,7 +234,7 @@ class SettingsStore internal constructor(
         scope.launch(Dispatchers.Default) {
             state.value = try {
                 if (encryptSecrets) {
-                    dataStore.edit { it.encryptMaroniSecrets() }
+                    dataStore.edit { if (it[maroniEncryptionVersion] == null) it.encryptMaroniSecrets() }
                     preferencesFlow.first().decryptMaroniSecrets().toSettings().normalized()
                 } else {
                     preferencesFlow.first().toSettings().normalized()
@@ -388,18 +388,23 @@ private val maroniSecretFields = with(SettingsStore.Companion) {
         TTS_PROVIDERS, ASR_PROVIDERS, WEB_SERVER_ACCESS_PASSWORD)
 }
 
+private val maroniEncryptionVersion = intPreferencesKey("maroni_encryption_version")
+
 private fun MutablePreferences.encryptMaroniSecrets() {
     for (key in maroniSecretFields) {
         val value = this[key] ?: continue
-        if (!value.startsWith("maroni:v1:")) this[key] = MaroniSecretCipher.encrypt(value)
+        this[key] = MaroniSecretCipher.encrypt(value)
     }
+    this[maroniEncryptionVersion] = 1
 }
 
 private fun MutablePreferences.decryptMaroniSecretsInPlace() {
+    check(this[maroniEncryptionVersion] == 1) { "Unsupported settings encryption version" }
     for (key in maroniSecretFields) {
         val value = this[key] ?: continue
-        if (value.startsWith("maroni:v1:")) this[key] = MaroniSecretCipher.decrypt(value)
+        this[key] = MaroniSecretCipher.decrypt(value)
     }
+    remove(maroniEncryptionVersion)
 }
 
 private fun Preferences.decryptMaroniSecrets(): Preferences = toMutablePreferences().apply {
