@@ -68,8 +68,8 @@ class McpManager(
 
     private val appResults = McpAppResultCache()
 
-    internal fun getAppResult(token: String, serverId: Uuid, toolName: String, invocationId: String): JsonObject? =
-        appResults.get(token, serverId, toolName, invocationId)
+    internal fun getAppResult(token: String, serverId: Uuid, toolName: String, invocationId: String, messageId: String): JsonObject? =
+        appResults.get(token, serverId, toolName, "$messageId:$invocationId")
 
     private val statusStore = McpStatusStore()
     private val oauthCallbackServer = OAuthLoopbackCallbackServer(
@@ -146,7 +146,9 @@ class McpManager(
         val output = if (structured != null && structured !is kotlinx.serialization.json.JsonNull) {
             parts + UIMessagePart.Text(structured.toString())
         } else parts
-        val invocation = kotlin.coroutines.coroutineContext[me.rerere.ai.core.ToolInvocationContext]?.invocationId
+        val invocation = kotlin.coroutines.coroutineContext[me.rerere.ai.core.ToolInvocationContext]?.let { context ->
+            if (context.messageId.isBlank()) null else "${context.messageId}:${context.invocationId}"
+        }
         val appAllowed = settingsStore.settingsFlow.value.mcpServers.any { server ->
             server.id == serverId && server.commonOptions.enable && server.commonOptions.tools.any {
                 it.name == toolName && it.enable && it.appVisible
