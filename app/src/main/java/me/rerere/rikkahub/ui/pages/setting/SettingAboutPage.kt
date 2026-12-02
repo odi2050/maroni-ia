@@ -1,6 +1,8 @@
 package me.rerere.rikkahub.ui.pages.setting
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -87,7 +89,7 @@ fun SettingAboutPage() {
             "💡", "🔥", "💥", "🚀", "⭐", "🌙"
         )
     }
-    val logoLayers = rememberAppLogoLayers()
+    
     // 表情从 logo 中心喷出，坐标要换算到 EmojiBurstHost 里
     var hostCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var logoCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -162,14 +164,27 @@ fun SettingAboutPage() {
                                     soundEffectPlayer.play(soundOptions.random())
                                     shapeIndex++
                                 }
-                                .drawAppLogo(logoLayers)
-                        )
+                                                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.maroni_launcher),
+                                contentDescription = stringResource(R.string.app_name),
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
 
                         Text(
-                            text = "RikkaHub",
+                            text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.headlineLargeEmphasized.copy(
                                 fontWeight = FontWeight.Black,
                             ),
+                        )
+                        Text(
+                            text = stringResource(R.string.maroni_slogan),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            text = stringResource(R.string.maroni_upstream_credit),
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
@@ -204,21 +219,21 @@ fun SettingAboutPage() {
                     val contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                     CardGroup {
                         item(
-                            onClick = { context.openUrl("https://rikka-ai.com/") },
+                            onClick = { context.openUrl("https://github.com/odi2050/maroni-ia/releases") },
                             leadingContent = { CardGroupIcon(HugeIcons.Earth, containerColor = containerColor, contentColor = contentColor) },
-                            supportingContent = { Text("https://rikka-ai.com") },
+                            supportingContent = { Text("https://github.com/odi2050/maroni-ia/releases") },
                             headlineContent = { Text(stringResource(R.string.about_page_website)) },
                         )
                         item(
-                            onClick = { context.openUrl("https://github.com/rikkahub/rikkahub") },
+                            onClick = { context.openUrl("https://github.com/odi2050/maroni-ia") },
                             leadingContent = { CardGroupIcon(HugeIcons.Github, containerColor = containerColor, contentColor = contentColor) },
-                            supportingContent = { Text("https://github.com/rikkahub/rikkahub") },
+                            supportingContent = { Text("https://github.com/odi2050/maroni-ia") },
                             headlineContent = { Text(stringResource(R.string.about_page_github)) },
                         )
                         item(
-                            onClick = { context.openUrl("https://github.com/rikkahub/rikkahub/blob/master/LICENSE") },
+                            onClick = { context.openUrl("https://github.com/odi2050/maroni-ia/blob/master/LICENSE") },
                             leadingContent = { CardGroupIcon(HugeIcons.File02, containerColor = containerColor, contentColor = contentColor) },
-                            supportingContent = { Text("https://github.com/rikkahub/rikkahub/blob/master/LICENSE") },
+                            supportingContent = { Text("https://github.com/odi2050/maroni-ia/blob/master/LICENSE") },
                             headlineContent = { Text(stringResource(R.string.about_page_license)) },
                         )
                     }
