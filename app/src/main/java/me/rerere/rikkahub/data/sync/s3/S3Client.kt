@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.data.sync.s3
 
+import me.rerere.rikkahub.data.sync.copyToRestoreFile
 import android.util.Log
 import android.util.Xml
 import io.ktor.client.HttpClient
@@ -179,9 +180,7 @@ class S3Client(
                 }
 
                 response.bodyAsChannel().toInputStream().use { input ->
-                    targetFile.outputStream().use { output ->
-                        input.copyTo(output)
-                    }
+                    input.copyToRestoreFile(targetFile)
                 }
                 Log.d(TAG, "downloadObjectToFile success: downloaded ${targetFile.length()} bytes")
             }

@@ -19,6 +19,8 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.encodeToJsonElement
+import me.rerere.ai.core.ToolInvocationContext
+import kotlin.coroutines.coroutineContext
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.oauth.CustomTabsOAuthAuthorizationLauncher
 import me.rerere.oauth.OAuthHttpClient
@@ -53,9 +55,11 @@ class McpManager(
         .followRedirects(true)
         .build()
 
+    private val directHttpClient = okHttpClient.newBuilder().followRedirects(false).build()
     private val httpClient = HttpClient(OkHttp) {
+        followRedirects = false
         engine {
-            preconfigured = okHttpClient
+            preconfigured = directHttpClient
         }
         install(ContentNegotiation) {
             json(Json {
@@ -68,8 +72,10 @@ class McpManager(
 
     private val appResults = McpAppResultCache()
 
-    internal fun getAppResult(token: String, serverId: Uuid, toolName: String, invocationId: String, messageId: String): JsonObject? =
-        appResults.get(token, serverId, toolName, "$messageId:$invocationId")
+    internal fun getAppResult(token: String, owner: McpAppResultOwner): JsonObject? {
+        val client = sessionRegistry.currentAppClient(owner.serverId) ?: return null
+        return appResults.get(token, owner, client)
+    }
 
     private val statusStore = McpStatusStore()
     private val oauthCallbackServer = OAuthLoopbackCallbackServer(
@@ -79,8 +85,8 @@ class McpManager(
     private val oauthCoordinator = McpOAuthCoordinator(
         settingsStore = settingsStore,
         appScope = appScope,
-        oauthClient = OAuthHttpClient(okHttpClient),
-        discoveryClient = McpOAuthDiscoveryClient(okHttpClient),
+        oauthClient = OAuthHttpClient(directHttpClient),
+        discoveryClient = McpOAuthDiscoveryClient(directHttpClient),
         callbackServer = oauthCallbackServer,
         authorizationLauncher = CustomTabsOAuthAuthorizationLauncher,
         updateStatus = statusStore::update,
@@ -120,12 +126,19 @@ class McpManager(
             }
     }
 
-    suspend fun callTool(serverId: Uuid, toolName: String, args: JsonObject): List<UIMessagePart> {
+    internal suspend fun callTool(
+        serverId: Uuid,
+        toolName: String,
+        args: JsonObject,
+        conversationId: Uuid,
+        assistantId: Uuid,
+    ): List<UIMessagePart> {
         val allowed = settingsStore.settingsFlow.value.mcpServers.any { server ->
             server.id == serverId && server.commonOptions.enable &&
                 server.commonOptions.tools.any { it.name == toolName && it.enable && it.modelVisible }
         }
         if (!allowed) return listOf(UIMessagePart.Text("MCP tool is not permitted for model execution"))
+        val appClient = sessionRegistry.currentAppClient(serverId)
         val result = try {
             sessionRegistry.callTool(serverId, toolName, args)
         } catch (e: CancellationException) {
@@ -146,47 +159,47 @@ class McpManager(
         val output = if (structured != null && structured !is kotlinx.serialization.json.JsonNull) {
             parts + UIMessagePart.Text(structured.toString())
         } else parts
-        val invocation = kotlin.coroutines.coroutineContext[me.rerere.ai.core.ToolInvocationContext]?.let { context ->
-            if (context.messageId.isBlank()) null else "${context.messageId}:${context.invocationId}"
-        }
+        val invocation = coroutineContext[ToolInvocationContext]
+        val messageId = invocation?.messageId?.let { Uuid.parseOrNull(it) }
         val appAllowed = settingsStore.settingsFlow.value.mcpServers.any { server ->
             server.id == serverId && server.commonOptions.enable && server.commonOptions.tools.any {
-                it.name == toolName && it.enable && it.appVisible
+                it.name == toolName && it.enable && it.appVisible && it.appResourceUri != null
             }
         }
-        val token = if (appAllowed && invocation != null && nativeResult != null)
-            appResults.put(serverId, toolName, invocation, nativeResult) else null
+        val token = if (appAllowed && messageId != null && invocation != null && nativeResult != null &&
+            appClient != null && appClient === sessionRegistry.currentAppClient(serverId)) {
+            val owner = McpAppResultOwner(conversationId, assistantId, messageId, invocation.invocationId, serverId, toolName)
+            appResults.put(owner, appClient, nativeResult)
+        } else null
         if (token == null) return output
         val marker = UIMessagePart.Text("", JsonObject(mapOf("maroniAppResult" to kotlinx.serialization.json.JsonPrimitive(token))))
         return output + marker
     }
 
-    internal suspend fun readAppResource(serverId: Uuid, toolName: String): McpAppResource? =
-        sessionRegistry.readAppResource(serverId, toolName)
+    internal suspend fun readAppResource(token: String, owner: McpAppResultOwner): McpAppResource? {
+        val client = sessionRegistry.currentAppClient(owner.serverId) ?: return null
+        appResults.get(token, owner, client) ?: return null
+        val resource = sessionRegistry.readAppResource(owner.serverId, owner.toolName, client) ?: return null
+        return resource.takeIf { client === sessionRegistry.currentAppClient(owner.serverId) }
+    }
 
-    /** UI calls are scoped to the originating assistant, server and tool.
-     * The caller must obtain explicit user confirmation before invoking this method.
-     */
+    /** The caller obtains explicit user confirmation before invoking this method. */
     internal suspend fun callAppTool(
+        token: String,
+        owner: McpAppResultOwner,
         assistant: Assistant,
-        serverId: Uuid,
-        originatingTool: String,
         toolName: String,
         args: JsonObject,
-    ): kotlinx.serialization.json.JsonElement {
-        require(serverId in assistant.mcpServers)
-        val allowed = getAllAvailableTools(assistant).any {
-            it.first == serverId && it.third.name == toolName && it.third.appVisible
-        }
-        require(allowed)
-        requireNotNull(sessionRegistry.readAppResource(serverId, originatingTool))
-        require(getAllAvailableTools(assistant).any {
-            it.first == serverId && it.third.name == toolName && it.third.appVisible
-        })
-        return Json.encodeToJsonElement(
-            io.modelcontextprotocol.kotlin.sdk.types.CallToolResult.serializer(),
-            sessionRegistry.callTool(serverId, toolName, args),
-        )
+    ): JsonObject {
+        require(assistant.id == owner.assistantId && owner.serverId in assistant.mcpServers)
+        val client = checkNotNull(sessionRegistry.currentAppClient(owner.serverId))
+        checkNotNull(appResults.get(token, owner, client))
+        val tools = getAllAvailableTools(assistant)
+        require(tools.any { it.first == owner.serverId && it.third.name == owner.toolName &&
+            it.third.appVisible && it.third.appResourceUri != null })
+        require(tools.any { it.first == owner.serverId && it.third.name == toolName && it.third.appVisible })
+        val result = sessionRegistry.callTool(owner.serverId, toolName, args, expectedAppClient = client)
+        return Json.encodeToJsonElement(result) as JsonObject
     }
 
     suspend fun addClient(config: McpServerConfig) = sessionRegistry.addClient(config)

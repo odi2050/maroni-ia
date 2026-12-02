@@ -1,52 +1,155 @@
-name: Maroni alpha debug
+name: Maroni IA Alpha
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Sign and publish the alpha on GitHub Releases
+        type: boolean
+        default: false
+
 concurrency:
-  group: maroni-reference-${{ github.ref }}
+  group: maroni-alpha
   cancel-in-progress: false
+
 permissions:
   contents: read
+
 jobs:
   build:
+    if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: jetbrains
           java-version: '21'
           cache: gradle
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
         with:
-          version: 11
-      - uses: actions/setup-node@v4
+          version: 11.25.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
+          node-version: '24'
           cache: pnpm
           cache-dependency-path: web-ui/pnpm-lock.yaml
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
           packages: 'platform-tools'
-      - name: Inspect Android SDK
-        run: sdkmanager --list_installed
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-37.2"
-      - name: Install frontend
+      - run: sdkmanager "platforms;android-37.2"
+      - name: Install locked frontend dependencies
         working-directory: web-ui
         run: pnpm install --frozen-lockfile
-      - name: Compile Maroni alpha (internal testing)
+      - name: Test and assemble the selected variant
+        env:
+          PUBLISH: ${{ inputs.publish }}
         run: |
-          chmod +x gradlew
-          ./gradlew :app:assembleGithubDebug --no-daemon --stacktrace
-      - name: Run JVM tests
-        run: ./gradlew :app:testGithubDebugUnitTest --no-daemon
-      - name: Upload Maroni alpha APK
-        uses: actions/upload-artifact@v4
+          set -euo pipefail
+          if [[ "$PUBLISH" == true ]]; then
+            test_task=:app:testGithubReleaseUnitTest
+            build_task=:app:assembleGithubRelease
+          else
+            test_task=:app:testGithubDebugUnitTest
+            build_task=:app:assembleGithubDebug
+          fi
+          bash gradlew "$test_task" "$build_task" --no-daemon --stacktrace
+      - name: Prepare the universal APK
+        env:
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          if [[ "$PUBLISH" == true ]]; then
+            cp app/build/outputs/apk/github/release/*universal*.apk dist/maroni-unsigned.apk
+          else
+            cp app/build/outputs/apk/github/debug/*universal*.apk dist/maroni-ia-0.1.0-alpha.1-debug.apk
+            cd dist
+            sha256sum ./*.apk > SHA256SUMS
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: maroni-ia-0.1.0-alpha.1-debug
-          path: app/build/outputs/apk/github/debug/*.apk
+          name: ${{ inputs.publish && 'maroni-unsigned' || 'maroni-alpha-debug' }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: ${{ inputs.publish && 1 || 30 }}
+      - name: Retain unit test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: maroni-unit-test-reports
+          path: app/build/test-results/testGithub*UnitTest/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  sign:
+    if: inputs.publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: maroni-release
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: maroni-unsigned
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'build-tools;37.0.0'
+      - name: Sign and verify identity
+        env:
+          KEYSTORE_B64: ${{ secrets.MARONI_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.MARONI_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MARONI_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MARONI_KEY_PASSWORD }}
+          CERT_SHA256: ${{ vars.MARONI_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${KEYSTORE_B64:?Missing release keystore}" "${STORE_PASSWORD:?Missing store password}" "${KEY_ALIAS:?Missing key alias}" "${KEY_PASSWORD:?Missing key password}" "${CERT_SHA256:?Missing certificate fingerprint}"
+          keystore="$(mktemp "$RUNNER_TEMP/maroni-signing.XXXXXX")"
+          trap 'rm -f -- "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$keystore"
+          unset KEYSTORE_B64
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          mkdir -p dist
+          apk=dist/maroni-ia-0.1.0-alpha.1.apk
+          "$tools/zipalign" -f -P 16 4 maroni-unsigned.apk "$RUNNER_TEMP/maroni-aligned.apk"
+          "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out "$apk" "$RUNNER_TEMP/maroni-aligned.apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          actual="$("$tools/apksigner" verify --print-certs "$apk" | awk -F ': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}')"
+          [[ "${actual,,}" == "${CERT_SHA256,,}" ]]
+          badging="$("$tools/aapt" dump badging "$apk")"
+          grep -Fq "name='io.github.odi2050.maroniia' versionCode='1' versionName='0.1.0-alpha.1'" <<< "$badging"
+          cd dist
+          sha256sum ./*.apk > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: maroni-signed
+          path: dist/
           if-no-files-found: error
           retention-days: 30
+
+  publish:
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: maroni-signed
+      - name: Publish signed prerelease from the tested source commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          gh release create v0.1.0-alpha.1 maroni-ia-0.1.0-alpha.1.apk SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Maroni IA 0.1.0-alpha.1" \
+            --notes "Préversion Android de Maroni IA, dérivée de RikkaHub (AGPL-3.0). Le tag contient les sources correspondantes. Les tests JVM font partie du workflow. La validation sur appareil est documentée séparément."

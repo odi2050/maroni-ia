@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.ui.pages.backup.tabs
 
+import me.rerere.rikkahub.data.sync.copyToRestoreFile
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -315,7 +316,7 @@ fun ImportExportTab(
                             val temp = File.createTempFile("maroni_import_", ".maroni", context.cacheDir)
                             try {
                                 requireNotNull(context.contentResolver.openInputStream(sourceUri)).use { input ->
-                                    temp.outputStream().use { input.copyTo(it) }
+                                    input.copyToRestoreFile(temp)
                                 }
                                 vm.restoreFromLocalFile(temp, password)
                             } finally { temp.delete() }

@@ -84,7 +84,7 @@ class BackupVM(
         webDavSync.testConnection(settings.value.webDavConfig)
     }
 
-    suspend fun backup(password: CharArray? = null) {
+    suspend fun backup(password: CharArray) {
         webDavSync.backup(settings.value.webDavConfig, password)
         recordBackupTime()
     }
@@ -97,7 +97,7 @@ class BackupVM(
         webDavSync.deleteBackupFile(settings.value.webDavConfig, item)
     }
 
-    suspend fun exportToFile(password: CharArray? = null): File {
+    suspend fun exportToFile(password: CharArray): File {
         val file = webDavSync.prepareBackupFile(
             settings.value.webDavConfig.copy(items = localBackupItems.value), password
         )
@@ -183,7 +183,7 @@ class BackupVM(
             throw IllegalArgumentException("No importable providers found in Cherry Studio backup")
         }
 
-        Log.i(TAG, "restoreFromCherryStudio: import ${importProviders.size} providers: $importProviders")
+        Log.i(TAG, "restoreFromCherryStudio: import ${importProviders.size} providers")
 
         updateSettings {
             it.copy(
@@ -214,7 +214,7 @@ class BackupVM(
         s3Sync.testS3(settings.value.s3Config)
     }
 
-    suspend fun backupToS3(password: CharArray? = null) {
+    suspend fun backupToS3(password: CharArray) {
         s3Sync.backupToS3(settings.value.s3Config, password)
         recordBackupTime()
     }

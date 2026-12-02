@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.data.sync.webdav
 
+import me.rerere.rikkahub.data.sync.copyToRestoreFile
 import android.util.Log
 import android.util.Xml
 import io.ktor.client.HttpClient
@@ -165,15 +166,8 @@ class WebDavClient(
                     throw WebDavException("Failed to download: ${response.status}", response.status.value, errorBody)
                 }
 
-                val channel = response.bodyAsChannel()
-                targetFile.outputStream().use { outputStream ->
-                    val buffer = ByteArray(8192)
-                    while (!channel.isClosedForRead) {
-                        val bytesRead = channel.readAvailable(buffer)
-                        if (bytesRead > 0) {
-                            outputStream.write(buffer, 0, bytesRead)
-                        }
-                    }
+                response.bodyAsChannel().toInputStream().use { input ->
+                    input.copyToRestoreFile(targetFile)
                 }
                 Log.d(TAG, "downloadToFile success: downloaded ${targetFile.length()} bytes")
             }

@@ -33,6 +33,25 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
+private const val MAX_RESTORE_DOWNLOAD = 21L * 1024 * 1024 * 1024
+
+internal suspend fun java.io.InputStream.copyToRestoreFile(file: File) {
+    val limit = minOf(MAX_RESTORE_DOWNLOAD, file.parentFile?.usableSpace?.div(2) ?: 0L)
+    val context = currentCoroutineContext()
+    val buffer = ByteArray(64 * 1024)
+    var total = 0L
+    file.outputStream().use { output ->
+        while (true) {
+            context.ensureActive()
+            val count = read(buffer)
+            if (count < 0) break
+            total += count
+            require(total <= limit) { "Backup exceeds restore size or available storage" }
+            output.write(buffer, 0, count)
+        }
+    }
+}
+
 /** Shared archive format and restore lifecycle for local, WebDAV and S3 backups. */
 class BackupManager(
     private val context: Context,
@@ -78,7 +97,18 @@ class BackupManager(
                 when (header.toString(Charsets.US_ASCII)) {
                     "MARONI-BACKUP-2" -> archive.inputStream().use { input ->
                         FileOutputStream(plain).use { output ->
-                            MaroniStreamingBackup.decrypt(input, output, password)
+                            val limit = minOf(MAX_RESTORE_DOWNLOAD, temporaryRoot.usableSpace / 2)
+                            val job = currentCoroutineContext()
+                            MaroniStreamingBackup.decrypt(input, object : java.io.OutputStream() {
+                                private var total = 0L
+                                override fun write(value: Int) = write(byteArrayOf(value.toByte()))
+                                override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                                    job.ensureActive()
+                                    total += length
+                                    require(total <= limit) { "Decrypted backup exceeds restore limit" }
+                                    output.write(bytes, offset, length)
+                                }
+                            }, password)
                             output.fd.sync()
                         }
                     }

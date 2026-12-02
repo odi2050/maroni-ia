@@ -7,42 +7,41 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class McpAppResultCacheTest {
-    private val server = Uuid.random()
+    private val owner = McpAppResultOwner(
+        Uuid.random(), Uuid.random(), Uuid.random(), "call1", Uuid.random(), "tool",
+    )
+    private val connection = Any()
     private val result = buildJsonObject { put("private", "test") }
 
-    @Test fun handlesAreBoundToInvocationAndServer() {
+    @Test fun handlesRequireTheOriginalOwnerAndConnection() {
         val cache = McpAppResultCache { 0L }
-        val token = requireNotNull(cache.put(server, "tool", "call1", result))
-        assertEquals(result, cache.get(token, server, "tool", "call1"))
-        assertNull(cache.get(token, Uuid.random(), "tool", "call1"))
-        assertNull(cache.get(token, server, "other", "call1"))
-        assertNull(cache.get(token, server, "tool", "call2"))
-        assertNotEquals(token, cache.put(server, "tool", "call1", result))
-    }
-
-    @Test fun sameToolCallInDifferentMessagesCannotReusePrivateResult() {
-        val cache = McpAppResultCache { 0L }
-        val token = requireNotNull(cache.put(server, "tool", "message1:call1", result))
-        assertEquals(result, cache.get(token, server, "tool", "message1:call1"))
-        assertNull(cache.get(token, server, "tool", "message2:call1"))
-        assertNull(cache.get(token, server, "tool", "call1"))
+        val token = requireNotNull(cache.put(owner, connection, result))
+        assertEquals(result, cache.get(token, owner, connection))
+        assertNull(cache.get(token, owner.copy(conversationId = Uuid.random()), connection))
+        assertNull(cache.get(token, owner.copy(assistantId = Uuid.random()), connection))
+        assertNull(cache.get(token, owner.copy(messageId = Uuid.random()), connection))
+        assertNull(cache.get(token, owner.copy(invocationId = "call2"), connection))
+        assertNull(cache.get(token, owner.copy(serverId = Uuid.random()), connection))
+        assertNull(cache.get(token, owner.copy(toolName = "other"), connection))
+        assertNull(cache.get(token, owner, Any()))
+        assertNotEquals(token, cache.put(owner, connection, result))
     }
 
     @Test fun expiresAndEvictsOldResults() {
         var now = 0L
         val cache = McpAppResultCache { now }
-        val first = requireNotNull(cache.put(server, "tool", "first", result))
-        repeat(16) { cache.put(server, "tool", "call$it", result) }
-        assertNull(cache.get(first, server, "tool", "first"))
-        val last = requireNotNull(cache.put(server, "tool", "last", result))
+        val first = requireNotNull(cache.put(owner.copy(invocationId = "first"), connection, result))
+        repeat(16) { cache.put(owner.copy(invocationId = "call$it"), connection, result) }
+        assertNull(cache.get(first, owner.copy(invocationId = "first"), connection))
+        val last = requireNotNull(cache.put(owner.copy(invocationId = "last"), connection, result))
         now = 16 * 60 * 1000L
-        assertNull(cache.get(last, server, "tool", "last"))
+        assertNull(cache.get(last, owner.copy(invocationId = "last"), connection))
     }
 
     @Test fun rejectsOversizedResultsAndBlankInvocation() {
         val cache = McpAppResultCache { 0L }
-        assertNull(cache.put(server, "tool", "", result))
+        assertNull(cache.put(owner.copy(invocationId = ""), connection, result))
         val large = buildJsonObject { put("data", "x".repeat(2 * 1024 * 1024)) }
-        assertNull(cache.put(server, "tool", "call", large))
+        assertNull(cache.put(owner.copy(invocationId = "call"), connection, large))
     }
 }

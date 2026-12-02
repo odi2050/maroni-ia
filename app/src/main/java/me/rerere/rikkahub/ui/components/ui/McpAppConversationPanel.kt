@@ -4,7 +4,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.*
-import kotlin.uuid.Uuid
 import me.rerere.rikkahub.data.ai.mcp.*
 import me.rerere.rikkahub.data.model.Assistant
 
@@ -13,18 +12,16 @@ import me.rerere.rikkahub.data.model.Assistant
 internal fun McpAppConversationPanel(
     manager: McpManager,
     assistant: Assistant,
-    serverId: Uuid,
-    toolName: String,
-    invocationId: String,
+    owner: McpAppResultOwner,
+    token: String,
     modifier: Modifier = Modifier,
     input: JsonObject,
-    result: JsonObject,
 ) {
-    val resource by produceState<McpAppResource?>(null, manager, assistant, serverId, toolName, invocationId) {
+    val resource by produceState<McpAppResource?>(null, manager, assistant, owner, token) {
         value = null
-        if (manager.getAllAvailableTools(assistant).any { it.first == serverId && it.third.name == toolName }) {
+        if (manager.getAllAvailableTools(assistant).any { it.first == owner.serverId && it.third.name == owner.toolName && it.third.appVisible }) {
             value = try {
-                manager.readAppResource(serverId, toolName)
+                manager.readAppResource(token, owner)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -33,13 +30,14 @@ internal fun McpAppConversationPanel(
         }
     }
     val current = resource ?: return
+    val result = manager.getAppResult(token, owner) ?: return
     val server = manager.getAllAvailableTools(assistant)
-        .firstOrNull { it.first == serverId && it.third.name == toolName } ?: return
+        .firstOrNull { it.first == owner.serverId && it.third.name == owner.toolName && it.third.appVisible } ?: return
     val appTools = manager.getAllAvailableTools(assistant)
-        .filter { it.first == serverId && it.third.appVisible }
+        .filter { it.first == owner.serverId && it.third.appVisible }
         .map { it.third.name }.toSet()
-    val policy = remember(serverId, current.uri, toolName, invocationId, appTools) {
-        McpAppPolicy(serverId, current.uri, appTools)
+    val policy = remember(owner, current.uri, appTools) {
+        McpAppPolicy(owner.serverId, current.uri, appTools)
     }
     val initialization = remember {
         buildJsonObject {
@@ -64,7 +62,7 @@ internal fun McpAppConversationPanel(
         serverName = server.second,
         initializationResult = initialization,
         callTool = { name, args ->
-            manager.callAppTool(assistant, serverId, toolName, name, args)
+            manager.callAppTool(token, owner, assistant, name, args)
         },
         modifier = modifier,
         input = input,

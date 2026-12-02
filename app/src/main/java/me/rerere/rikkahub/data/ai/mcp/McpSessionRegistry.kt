@@ -142,10 +142,27 @@ internal class McpSessionRegistry(
         }
     }
 
-    suspend fun callTool(serverId: Uuid, toolName: String, args: JsonObject): CallToolResult {
+    fun currentAppClient(serverId: Uuid): Client? {
+        val config = settingsStore.settingsFlow.value.mcpServers.singleOrNull { it.id == serverId }
+        val session = sessions[serverId] ?: return null
+        val client = session.client ?: return null
+        return client.takeIf {
+            config?.commonOptions?.enable == true &&
+                hasSameConnectionParameters(config, session.connectedConfig) && session.client === client
+        }
+    }
+
+    suspend fun callTool(
+        serverId: Uuid,
+        toolName: String,
+        args: JsonObject,
+        expectedAppClient: Client? = null,
+    ): CallToolResult {
         val allowed = settingsStore.settingsFlow.value.mcpServers.any { server ->
             server.id == serverId && server.commonOptions.enable &&
-                server.commonOptions.tools.any { it.name == toolName && it.enable }
+                server.commonOptions.tools.any {
+                    it.name == toolName && it.enable && (expectedAppClient == null || it.appVisible)
+                }
         }
         if (!allowed) throw McpClientUnavailableException("MCP tool is not enabled")
         val session = sessions[serverId]
@@ -158,6 +175,9 @@ internal class McpSessionRegistry(
 
         val sdkClient = session.client
             ?: throw McpClientUnavailableException("MCP client $serverId is not connected")
+        if (expectedAppClient != null &&
+            (sdkClient !== expectedAppClient || currentAppClient(serverId) !== expectedAppClient)
+        ) throw McpClientUnavailableException("MCP App connection changed")
         val config = session.connectedConfig ?: session.config
         Log.i(TAG, "Calling tool $toolName on $serverId (${config.commonOptions.name})")
         return try {
@@ -177,29 +197,21 @@ internal class McpSessionRegistry(
         }
     }
 
-    internal suspend fun readAppResource(serverId: Uuid, toolName: String): McpAppResource? {
-        val config = settingsStore.settingsFlow.value.mcpServers.find {
-            it.id == serverId && it.commonOptions.enable &&
-                it.commonOptions.tools.any { tool -> tool.name == toolName && tool.enable }
-        } ?: return null
-        val session = sessions[config.id] ?: return null
-        val client = session.client ?: return null
-        val tool = client.listTools().tools.find { it.name == toolName } ?: return null
-        val serialized = Json.encodeToJsonElement(tool) as? JsonObject ?: return null
-        val metadata = McpAppMetadata.parse(serialized["_meta"] as? JsonObject) ?: return null
-        if (!metadata.appVisible) return null
-        if (sessions[serverId]?.client !== client) return null
+    internal suspend fun readAppResource(serverId: Uuid, toolName: String, client: Client): McpAppResource? {
+        fun resourceUri(): String? = settingsStore.settingsFlow.value.mcpServers
+            .singleOrNull { it.id == serverId && it.commonOptions.enable }
+            ?.commonOptions?.tools?.singleOrNull { it.name == toolName && it.enable && it.appVisible }
+            ?.appResourceUri
+
+        val uri = resourceUri() ?: return null
+        if (currentAppClient(serverId) !== client) return null
         val response = client.readResource(
-            ReadResourceRequest(params = ReadResourceRequestParams(uri = metadata.resourceUri)),
+            ReadResourceRequest(params = ReadResourceRequestParams(uri = uri)),
             RequestOptions(timeout = 30.seconds),
         )
+        if (currentAppClient(serverId) !== client || resourceUri() != uri) return null
         val payload = Json.encodeToJsonElement(response) as? JsonObject ?: return null
-        if (sessions[serverId]?.client !== client ||
-            settingsStore.settingsFlow.value.mcpServers.none { server ->
-                server.id == serverId && server.commonOptions.enable &&
-                    server.commonOptions.tools.any { it.name == toolName && it.enable }
-            }) return null
-        return McpAppResource.parse(metadata, payload)
+        return McpAppResource.parse(uri, payload)
     }
 
     suspend fun addClient(configInput: McpServerConfig) {
@@ -549,11 +561,13 @@ private fun mergeTools(storedTools: List<McpTool>, serverTools: List<Tool>): Lis
         val visibility = McpAppMetadata.parseVisibility(meta).orEmpty()
         val modelVisible = "model" in visibility
         val appVisible = "app" in visibility
+        val appResourceUri = McpAppMetadata.parse(meta)?.resourceUri
         toolsByName[serverTool.name]?.copy(
             description = serverTool.description,
             inputSchema = serverTool.inputSchema.toSchema(),
             modelVisible = modelVisible,
             appVisible = appVisible,
+            appResourceUri = appResourceUri,
         ) ?: McpTool(
             name = serverTool.name,
             description = serverTool.description,
@@ -561,6 +575,7 @@ private fun mergeTools(storedTools: List<McpTool>, serverTools: List<Tool>): Lis
             inputSchema = serverTool.inputSchema.toSchema(),
             modelVisible = modelVisible,
             appVisible = appVisible,
+            appResourceUri = appResourceUri,
         )
     }
 }

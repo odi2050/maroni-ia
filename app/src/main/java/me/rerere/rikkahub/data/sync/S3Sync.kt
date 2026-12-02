@@ -29,7 +29,7 @@ class S3Sync(
         Log.i(TAG, "testS3: Connection successful")
     }
 
-    suspend fun backupToS3(config: S3Config, password: CharArray? = null) = withContext(Dispatchers.IO) {
+    suspend fun backupToS3(config: S3Config, password: CharArray) = withContext(Dispatchers.IO) {
         val file = prepareBackupFile(config, password)
         try {
         val client = getS3Client(config)
@@ -38,7 +38,7 @@ class S3Sync(
         client.putObject(
             key = key,
             file = file,
-            contentType = if (password != null) "application/octet-stream" else "application/zip"
+            contentType = "application/octet-stream"
         ).getOrThrow()
 
         Log.i(TAG, "backupToS3: Uploaded ${file.name} (${file.length().fileSizeToString()})")
@@ -94,11 +94,10 @@ class S3Sync(
         Log.i(TAG, "deleteS3BackupFile: Deleted ${item.key}")
     }
 
-    suspend fun prepareBackupFile(config: S3Config, password: CharArray? = null): File {
+    suspend fun prepareBackupFile(config: S3Config, password: CharArray): File {
         val database = S3Config.BackupItem.DATABASE in config.items
         val files = S3Config.BackupItem.FILES in config.items
-        return if (password != null) backupManager.createEncryptedBackup(database, files, password)
-        else backupManager.createBackup(database, files)
+        return backupManager.createEncryptedBackup(database, files, password)
     }
 
     private suspend fun restoreFromBackupFile(backupFile: File, config: S3Config, password: CharArray?) {

@@ -76,6 +76,7 @@ import me.rerere.hugeicons.stroke.File02
 import me.rerere.hugeicons.stroke.MusicNote03
 import me.rerere.hugeicons.stroke.Video01
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.ai.mcp.McpAppResultOwner
 import me.rerere.rikkahub.data.ai.mcp.McpManager
 import me.rerere.rikkahub.ui.components.ui.McpAppConversationPanel
 import org.koin.compose.koinInject
@@ -106,6 +107,7 @@ import me.rerere.ui.charts.ChartSpec
 import me.rerere.ui.webview.WebViewContentCache
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.uuid.Uuid
 
 @Composable
 fun ChatMessage(
@@ -127,6 +129,7 @@ fun ChatMessage(
     onClearTranslation: (UIMessage) -> Unit = {},
     onToolApproval: ((toolCallId: String, approved: Boolean, reason: String) -> Unit)? = null,
     onToolAnswer: ((toolCallId: String, answer: String) -> Unit)? = null,
+    conversationId: Uuid? = null,
 ) {
     val message = node.messages[node.selectIndex]
     if (message.isContextCheckpoint) {
@@ -193,7 +196,8 @@ fun ChatMessage(
             LocalWorkspaceId provides assistant?.workspaceId?.toString(),
         ) {
             MessagePartsBlock(
-                messageId = message.id.toString(),
+                conversationId = conversationId,
+                messageId = message.id,
                 assistant = assistant,
                 role = message.role,
                 parts = message.parts,
@@ -304,7 +308,8 @@ private const val COLLAPSED_VISIBLE_STEPS = 2
 @OptIn(FlowPreview::class)
 @Composable
 private fun MessagePartsBlock(
-    messageId: String,
+    conversationId: Uuid?,
+    messageId: Uuid,
     assistant: Assistant?,
     role: MessageRole,
     model: Model?,
@@ -408,48 +413,40 @@ private fun MessagePartsBlock(
                         }
                     }
                 }
-                if (assistant != null) {
+                if (conversationId != null && assistant != null && role == MessageRole.ASSISTANT) {
                     val manager = koinInject<McpManager>()
+                    val tools = manager.getAllAvailableTools(assistant)
                     block.steps.filterIsInstance<ThinkingStep.ToolStep>().forEach { step ->
                         val tool = step.tool
-                        if (tool.isExecuted && tool.approvalState !is me.rerere.ai.ui.ToolApprovalState.Denied &&
-                            tool.toolCallId.isNotBlank()) {
-                            val match = manager.getAllAvailableTools(assistant).singleOrNull { (id, _, candidate) ->
-                                candidate.appVisible && McpToolAlias.encode(id, candidate.name) == tool.toolName
+                        if (!tool.isExecuted || tool.approvalState is me.rerere.ai.ui.ToolApprovalState.Denied) {
+                            return@forEach
+                        }
+                        val token = tool.output.filterIsInstance<UIMessagePart.Text>().mapNotNull { part ->
+                            (part.metadata?.get("maroniAppResult") as? kotlinx.serialization.json.JsonPrimitive)?.content
+                        }.singleOrNull() ?: return@forEach
+                        val match = tools.singleOrNull { (id, _, candidate) ->
+                            candidate.appVisible && candidate.appResourceUri != null &&
+                                McpToolAlias.encode(id, candidate.name) == tool.toolName
+                        } ?: return@forEach
+                        val owner = McpAppResultOwner(
+                            conversationId, assistant.id, messageId, tool.toolCallId, match.first, match.third.name,
+                        )
+                        if (manager.getAppResult(token, owner) == null) return@forEach
+                        key(owner, token) {
+                            var appOpen by remember { mutableStateOf(false) }
+                            androidx.compose.material3.TextButton(onClick = { appOpen = !appOpen }) {
+                                Text(stringResource(if (appOpen) R.string.maroni_mcp_close else R.string.maroni_mcp_open))
                             }
-                            if (match != null) {
-                                val serverId = match.first
-                                key(tool.toolCallId, serverId) {
-                                    var appOpen by remember { mutableStateOf(false) }
-                                    androidx.compose.material3.TextButton(onClick = { appOpen = !appOpen }) {
-                                        Text(stringResource(if (appOpen) R.string.maroni_mcp_close else R.string.maroni_mcp_open))
-                                    }
-                                    if (appOpen) McpAppConversationPanel(
-                                        manager = manager,
-                                        assistant = assistant,
-                                        serverId = serverId,
-                                        toolName = match.third.name,
-                                        invocationId = tool.toolCallId,
-                                        input = kotlinx.serialization.json.buildJsonObject {
-                                            put("arguments", tool.inputAsJson())
-                                        },
-                                        result = tool.output.filterIsInstance<UIMessagePart.Text>()
-                                            .mapNotNull { (it.metadata?.get("maroniAppResult") as? kotlinx.serialization.json.JsonPrimitive)?.content }
-                                            .singleOrNull()?.let { token -> manager.getAppResult(token, serverId, match.third.name, tool.toolCallId, messageId) }
-                                            ?: kotlinx.serialization.json.buildJsonObject {
-                                            put("content", kotlinx.serialization.json.JsonArray(
-                                                tool.output.filterIsInstance<UIMessagePart.Text>().filter { it.metadata?.containsKey("maroniAppResult") != true }.map { part ->
-                                                    kotlinx.serialization.json.buildJsonObject {
-                                                        put("type", kotlinx.serialization.json.JsonPrimitive("text"))
-                                                        put("text", kotlinx.serialization.json.JsonPrimitive(part.text))
-                                                    }
-                                                }
-                                            ))
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
-                            }
+                            if (appOpen) McpAppConversationPanel(
+                                manager = manager,
+                                assistant = assistant,
+                                owner = owner,
+                                token = token,
+                                input = kotlinx.serialization.json.buildJsonObject {
+                                    put("arguments", tool.inputAsJson())
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                 }

@@ -29,7 +29,7 @@ class WebDavSync(
         Log.i(TAG, "testConnection: Connection successful")
     }
 
-    suspend fun backup(config: WebDavConfig, password: CharArray? = null) = withContext(Dispatchers.IO) {
+    suspend fun backup(config: WebDavConfig, password: CharArray) = withContext(Dispatchers.IO) {
         val file = prepareBackupFile(config, password)
         try {
         val client = getClient(config)
@@ -41,7 +41,7 @@ class WebDavSync(
         client.put(
             path = file.name,
             file = file,
-            contentType = if (password != null) "application/octet-stream" else "application/zip"
+            contentType = "application/octet-stream"
         ).getOrThrow()
 
         Log.i(TAG, "backup: Uploaded ${file.name} (${file.length().fileSizeToString()})")
@@ -102,11 +102,10 @@ class WebDavSync(
         restoreFromBackupFile(file, config, password)
     }
 
-    suspend fun prepareBackupFile(config: WebDavConfig, password: CharArray? = null): File {
+    suspend fun prepareBackupFile(config: WebDavConfig, password: CharArray): File {
         val database = WebDavConfig.BackupItem.DATABASE in config.items
         val files = WebDavConfig.BackupItem.FILES in config.items
-        return if (password != null) backupManager.createEncryptedBackup(database, files, password)
-        else backupManager.createBackup(database, files)
+        return backupManager.createEncryptedBackup(database, files, password)
     }
 
     private suspend fun restoreFromBackupFile(backupFile: File, config: WebDavConfig, password: CharArray?) {

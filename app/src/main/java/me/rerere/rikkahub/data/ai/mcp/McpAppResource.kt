@@ -10,17 +10,17 @@ internal data class McpAppResource(val uri: String, val html: String) {
     companion object {
         private const val MAX_HTML_BYTES = 2 * 1024 * 1024
 
-        fun parse(expected: McpAppMetadata, response: JsonObject): McpAppResource? {
+        fun parse(expectedUri: String, response: JsonObject): McpAppResource? {
             val contents = response["contents"] as? JsonArray ?: return null
             val resource = contents.singleOrNull() as? JsonObject ?: return null
             fun field(name: String): String? =
                 (resource[name] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
-            if (field("uri") != expected.resourceUri) return null
+            if (field("uri") != expectedUri) return null
             if (field("mimeType") != McpAppMetadata.MIME_TYPE) return null
             val html = field("text") ?: return null
             if (html.isBlank() || html.length > MAX_HTML_BYTES ||
                 html.toByteArray(Charsets.UTF_8).size > MAX_HTML_BYTES) return null
-            return McpAppResource(expected.resourceUri, html)
+            return McpAppResource(expectedUri, html)
         }
     }
 }

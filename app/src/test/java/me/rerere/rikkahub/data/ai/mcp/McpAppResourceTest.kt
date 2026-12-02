@@ -8,7 +8,7 @@ import org.junit.Test
 class McpAppResourceTest {
     private val expected = McpAppMetadata("ui://dashboard/main", true, true)
     private fun parse(uri: String, mime: String, html: String = "<html>Dashboard</html>") =
-        McpAppResource.parse(expected, Json.parseToJsonElement(
+        McpAppResource.parse(expected.resourceUri, Json.parseToJsonElement(
             """{"contents":[{"uri":"$uri","mimeType":"$mime","text":"$html"}]}"""
         ) as JsonObject)
 

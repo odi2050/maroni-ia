@@ -59,6 +59,7 @@ data class McpTool(
     val needsApproval: Boolean = false,
     val modelVisible: Boolean = true,
     val appVisible: Boolean = false,
+    val appResourceUri: String? = null,
 )
 
 @Serializable

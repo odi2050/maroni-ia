@@ -44,6 +44,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,7 +65,9 @@ import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.datastore.getCurrentAssistant
 import me.rerere.rikkahub.data.sync.BackupManager
+import me.rerere.rikkahub.data.sync.copyToRestoreFile
 import me.rerere.rikkahub.ui.pages.backup.components.BackupDialog
+import me.rerere.rikkahub.ui.pages.backup.components.BackupPasswordDialog
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.hooks.writeStringPreference
 import me.rerere.rikkahub.ui.theme.RikkahubTheme
@@ -99,22 +102,34 @@ class SafeModeActivity : ComponentActivity() {
                     .collectAsStateWithLifecycle(emptyList())
                 var pendingClearKey by remember { mutableStateOf<String?>(null) }
                 var clearing by remember { mutableStateOf(false) }
+                var exportPassword by remember { mutableStateOf<CharArray?>(null) }
+                var showExportPassword by remember { mutableStateOf(false) }
+                DisposableEffect(Unit) {
+                    onDispose { exportPassword?.fill('\u0000') }
+                }
                 var exporting by remember { mutableStateOf(false) }
                 var importing by remember { mutableStateOf(false) }
                 var showImportConfirm by remember { mutableStateOf(false) }
+                var encryptedImport by remember { mutableStateOf(true) }
+                var pendingImport by remember { mutableStateOf<android.net.Uri?>(null) }
                 var restoreStaged by remember { mutableStateOf(false) }
                 val busy = exporting || importing
                 val scope = rememberCoroutineScope()
                 val context = LocalContext.current
                 // 崩溃后进不去主界面时的兜底：导出和备份页一样的完整备份包，之后能在备份页正常导入
                 val exportLauncher = rememberLauncherForActivityResult(
-                    ActivityResultContracts.CreateDocument("application/zip")
+                    ActivityResultContracts.CreateDocument("application/octet-stream")
                 ) { uri ->
-                    if (uri == null) return@rememberLauncherForActivityResult
+                    val password = exportPassword ?: return@rememberLauncherForActivityResult
+                    exportPassword = null
+                    if (uri == null) {
+                        password.fill('\u0000')
+                        return@rememberLauncherForActivityResult
+                    }
                     exporting = true
                     scope.launch {
                         try {
-                            val archive = backupManager.createBackup(includeDatabase = true, includeFiles = true)
+                            val archive = backupManager.createEncryptedBackup(includeDatabase = true, includeFiles = true, password = password)
                             try {
                                 withContext(Dispatchers.IO) {
                                     val output = contentResolver.openOutputStream(uri)
@@ -135,45 +150,51 @@ class SafeModeActivity : ComponentActivity() {
                             Log.e(TAG, "Failed to export backup", e)
                             Toast.makeText(context, "Export failed: ${e.message ?: e}", Toast.LENGTH_LONG).show()
                         } finally {
+                            password.fill('\u0000')
                             exporting = false
                         }
                     }
                 }
 
                 // 和备份页的本地导入一样：先校验并暂存，下次启动时在 Room 打开库之前替换，当前的库坏了也能恢复
-                val importLauncher = rememberLauncherForActivityResult(
-                    ActivityResultContracts.OpenDocument()
-                ) { uri ->
-                    if (uri == null) return@rememberLauncherForActivityResult
+                fun restoreBackup(uri: android.net.Uri, password: CharArray?) {
                     importing = true
                     scope.launch {
                         try {
-                            val archive = withContext(Dispatchers.IO) {
-                                File.createTempFile("safe_mode_restore_", ".zip", cacheDir).also { file ->
-                                    try {
-                                        val input = contentResolver.openInputStream(uri)
-                                            ?: error("Cannot open the selected file")
-                                        input.use { file.outputStream().use { output -> it.copyTo(output) } }
-                                    } catch (e: Throwable) {
-                                        file.delete()
-                                        throw e
+                            withContext(Dispatchers.IO) {
+                                val archive = File.createTempFile("safe_mode_restore_", ".backup", cacheDir)
+                                try {
+                                    val input = contentResolver.openInputStream(uri)
+                                        ?: error("Cannot open the selected file")
+                                    input.use { it.copyToRestoreFile(archive) }
+                                    if (password == null) {
+                                        backupManager.stageRestore(archive, includeDatabase = true, includeFiles = true)
+                                    } else {
+                                        backupManager.stageEncryptedRestore(
+                                            archive, includeDatabase = true, includeFiles = true, password = password,
+                                        )
                                     }
+                                } finally {
+                                    archive.delete()
                                 }
-                            }
-                            try {
-                                backupManager.stageRestore(archive, includeDatabase = true, includeFiles = true)
-                            } finally {
-                                archive.delete()
                             }
                             restoreStaged = true
                         } catch (e: CancellationException) {
                             throw e
-                        } catch (e: Throwable) {
+                        } catch (e: Exception) {
                             Log.e(TAG, "Failed to import backup", e)
                             Toast.makeText(context, "Import failed: ${e.message ?: e}", Toast.LENGTH_LONG).show()
                         } finally {
+                            password?.fill('\u0000')
                             importing = false
                         }
+                    }
+                }
+                val importLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.OpenDocument()
+                ) { uri ->
+                    if (uri != null) {
+                        if (encryptedImport) pendingImport = uri else restoreBackup(uri, null)
                     }
                 }
 
@@ -221,11 +242,7 @@ class SafeModeActivity : ComponentActivity() {
                         }
 
                         OutlinedButton(
-                            onClick = {
-                                val timestamp = LocalDateTime.now()
-                                    .format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
-                                exportLauncher.launch("rikkahub_backup_$timestamp.zip")
-                            },
+                            onClick = { showExportPassword = true },
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -314,24 +331,59 @@ class SafeModeActivity : ComponentActivity() {
                     }
                 }
 
+                if (showExportPassword) {
+                    BackupPasswordDialog(
+                        creating = true,
+                        onDismiss = { showExportPassword = false },
+                        onPassword = { password ->
+                            showExportPassword = false
+                            exportPassword?.fill('\u0000')
+                            exportPassword = password
+                            val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
+                            exportLauncher.launch("maroni_backup_$timestamp.maroni")
+                        },
+                    )
+                }
+
+                pendingImport?.let { uri ->
+                    BackupPasswordDialog(
+                        creating = false,
+                        onDismiss = { pendingImport = null },
+                        onPassword = { password ->
+                            pendingImport = null
+                            restoreBackup(uri, password)
+                        },
+                    )
+                }
+
                 if (showImportConfirm) {
                     AlertDialog(
                         onDismissRequest = { showImportConfirm = false },
                         title = { Text(stringResource(R.string.backup_page_local_backup_import)) },
-                        text = { Text(stringResource(R.string.backup_page_import_overwrite_confirm)) },
+                        text = {
+                            Text(
+                                stringResource(R.string.backup_page_import_overwrite_confirm) + "\n\n" +
+                                    stringResource(R.string.maroni_legacy_backup_notice)
+                            )
+                        },
                         confirmButton = {
                             TextButton(
                                 onClick = {
                                     showImportConfirm = false
-                                    importLauncher.launch(arrayOf("application/zip"))
+                                    encryptedImport = true
+                                    importLauncher.launch(arrayOf("*/*"))
                                 }
                             ) {
                                 Text(stringResource(R.string.confirm))
                             }
                         },
                         dismissButton = {
-                            TextButton(onClick = { showImportConfirm = false }) {
-                                Text(stringResource(R.string.cancel))
+                            TextButton(onClick = {
+                                showImportConfirm = false
+                                encryptedImport = false
+                                importLauncher.launch(arrayOf("application/zip"))
+                            }) {
+                                Text(stringResource(R.string.maroni_legacy_backup))
                             }
                         },
                     )
