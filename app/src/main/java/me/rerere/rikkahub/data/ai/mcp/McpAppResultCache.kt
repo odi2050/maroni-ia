@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlin.uuid.Uuid
 
 /** Private in-memory payloads; only opaque random handles enter message metadata. */
-internal class McpAppResultCache {
+internal class McpAppResultCache(private val clock: () -> Long = SystemClock::elapsedRealtime) {
     private data class Entry(val server: Uuid, val tool: String, val invocation: String,
         val result: JsonObject, val bytes: Int, val created: Long)
     private val entries = LinkedHashMap<String, Entry>()
@@ -20,7 +20,7 @@ internal class McpAppResultCache {
             remove(entries.keys.first())
         }
         val token = Uuid.random().toString()
-        entries[token] = Entry(server, tool, invocation, result, bytes, SystemClock.elapsedRealtime())
+        entries[token] = Entry(server, tool, invocation, result, bytes, clock())
         total += bytes
         return token
     }
@@ -34,7 +34,7 @@ internal class McpAppResultCache {
     }
 
     private fun prune() {
-        val now = SystemClock.elapsedRealtime()
+        val now = clock()
         entries.filterValues { now - it.created > 15 * 60 * 1000L }.keys.toList().forEach(::remove)
     }
 
