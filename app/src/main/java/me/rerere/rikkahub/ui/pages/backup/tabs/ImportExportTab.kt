@@ -50,6 +50,9 @@ fun ImportExportTab(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val selectedBackupItems by vm.localBackupItems.collectAsStateWithLifecycle()
+    var exportPassword by remember { mutableStateOf<CharArray?>(null) }
+    var showExportPassword by remember { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { exportPassword?.fill('\u0000') } }
     var isExporting by remember { mutableStateOf(false) }
     var isRestoring by remember { mutableStateOf(false) }
     var showImportConfirmDialog by remember { mutableStateOf(false) }
@@ -60,24 +63,28 @@ fun ImportExportTab(
 
     // 创建文件保存的launcher
     val createDocumentLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/zip")
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri ->
+        val password = exportPassword
+        exportPassword = null
+        if (uri == null) password?.fill('\u0000')
         uri?.let { targetUri ->
             scope.launch {
                 isExporting = true
                 runCatching {
                     // 导出文件
-                    val exportFile = vm.exportToFile()
+                    val exportFile = vm.exportToFile(requireNotNull(password))
+                    try {
 
                     // 复制到用户选择的位置
-                    context.contentResolver.openOutputStream(targetUri)?.use { outputStream ->
+                    requireNotNull(context.contentResolver.openOutputStream(targetUri)).use { outputStream ->
                         FileInputStream(exportFile).use { inputStream ->
                             inputStream.copyTo(outputStream)
                         }
                     }
 
                     // 清理临时文件
-                    exportFile.delete()
+                    } finally { exportFile.delete() }
 
                     toaster.show(
                         context.getString(R.string.backup_page_backup_success),
@@ -90,6 +97,7 @@ fun ImportExportTab(
                         type = ToastType.Error
                     )
                 }
+                password?.fill('\u0000')
                 isExporting = false
             }
         }
@@ -205,9 +213,7 @@ fun ImportExportTab(
             item(
                 onClick = if (!isExporting) {
                     {
-                        val timestamp = LocalDateTime.now()
-                            .format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
-                        createDocumentLauncher.launch("rikkahub_backup_$timestamp.zip")
+                        showExportPassword = true
                     }
                 } else null,
                 headlineContent = { Text(stringResource(R.string.backup_page_local_backup_export)) },
@@ -292,6 +298,20 @@ fun ImportExportTab(
                 },
             )
         }
+    }
+
+    if (showExportPassword) {
+        me.rerere.rikkahub.ui.pages.backup.components.BackupPasswordDialog(
+            creating = true,
+            onDismiss = { showExportPassword = false },
+            onPassword = { password ->
+                showExportPassword = false
+                exportPassword?.fill('\u0000')
+                exportPassword = password
+                val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
+                createDocumentLauncher.launch("maroni_backup_$timestamp.maroni")
+            }
+        )
     }
 
     deepSeekImportResult?.let { result ->
