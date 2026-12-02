@@ -8,3 +8,7 @@ Ce document est une synthèse provisoire des décisions disponibles et non une t
 
 ## Transport HTTP / HTTPS — décision utilisateur
 Les deux protocoles doivent rester disponibles pour les fournisseurs IA, MCP et services auto-hébergés. HTTPS recommandé par défaut ; HTTP autorisé sur choix explicite via URL ou sélecteur. Prévoir un avertissement non bloquant sur les risques de transmission en clair. Ne pas imposer de blocage global HTTP. Conserver la validation TLS et la compatibilité CA privées.
+
+
+## Compilation — règle impérative du propriétaire
+Regrouper toutes les modifications avant compilation. Ne déclencher aucun build, test Gradle ou publication APK sans autorisation explicite du propriétaire. Le workflow alpha doit rester exclusivement manuel. Les commits et revues statiques restent autorisés.
