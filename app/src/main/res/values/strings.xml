@@ -1949,4 +1949,6 @@
     <string name="maroni_backup_password">Backup password</string>
     <string name="maroni_backup_confirm_password">Confirm password</string>
     <string name="maroni_backup_password_notice">Use at least 12 characters. Keep this password safe: it is required to restore your backup.</string>
+    <string name="maroni_legacy_backup">Legacy backup</string>
+    <string name="maroni_legacy_backup_notice">This backup is not encrypted. Restore only if you trust its source.</string>
 </resources>
