@@ -427,9 +427,12 @@ private fun MessagePartsBlock(
                                         input = kotlinx.serialization.json.buildJsonObject {
                                             put("arguments", tool.inputAsJson())
                                         },
-                                        result = kotlinx.serialization.json.buildJsonObject {
+                                        result = tool.output.filterIsInstance<UIMessagePart.Text>()
+                                            .mapNotNull { (it.metadata?.get("maroniAppResult") as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                                            .singleOrNull()?.let { token -> manager.getAppResult(token, serverId, match.third.name, tool.toolCallId) }
+                                            ?: kotlinx.serialization.json.buildJsonObject {
                                             put("content", kotlinx.serialization.json.JsonArray(
-                                                tool.output.filterIsInstance<UIMessagePart.Text>().map { part ->
+                                                tool.output.filterIsInstance<UIMessagePart.Text>().filter { it.metadata?.containsKey("maroniAppResult") != true }.map { part ->
                                                     kotlinx.serialization.json.buildJsonObject {
                                                         put("type", kotlinx.serialization.json.JsonPrimitive("text"))
                                                         put("text", kotlinx.serialization.json.JsonPrimitive(part.text))
