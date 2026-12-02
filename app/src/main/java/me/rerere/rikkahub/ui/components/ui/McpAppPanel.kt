@@ -19,6 +19,8 @@ internal fun McpAppPanel(
     initializationResult: JsonObject,
     callTool: suspend (String, JsonObject) -> JsonElement,
     modifier: Modifier = Modifier,
+    input: JsonObject,
+    result: JsonObject,
 ) {
     var pending by remember(resource, policy) {
         mutableStateOf<Pair<McpAppRpc.Request, CompletableDeferred<Boolean>>?>(null)
@@ -49,7 +51,7 @@ internal fun McpAppPanel(
         onDispose { pending?.second?.complete(false) }
     }
     Column(modifier) {
-        McpAppInteractiveView(resource, dispatcher, Modifier.fillMaxWidth().height(height.dp))
+        McpAppInteractiveView(resource, dispatcher, Modifier.fillMaxWidth().height(height.dp), input, result)
     }
     pending?.let { (request, answer) ->
         McpAppConfirmation(serverName, request) { allowed -> answer.complete(allowed) }
