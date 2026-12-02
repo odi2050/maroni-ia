@@ -14,3 +14,7 @@
 - Aucun run observé pour le commit 65a233e0506b60f414135f7c0114f50fed39cc0e lors de la vérification. Vérifier activation Actions et permissions du fork.
 - Aucun APK ni test validé. La référence conserve Firebase et ne doit pas être installée comme Maroni IA.
 - Après référence : retirer Firebase, désactiver serveur web et trafic amont par défaut, protéger secrets et exports, imposer approbation MCP, examiner TLS/permissions, dépendances et identité. Pas de release sans validation explicite.
+
+## Référence validée — 2026-12-02
+
+Run 46952491402, commit 33f00e7 : succès de la compilation GithubDebug, tâche de tests JVM et upload APK de référence. Les tests sur appareil et la sécurité applicative restent non validés. Prochaine étape : modifications ciblées de confidentialité et identité, avec CI après chaque lot. Ne pas distribuer l'APK de référence comme Maroni IA.
