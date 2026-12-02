@@ -16,3 +16,10 @@ Branche de travail `develop`. Base RikkaHub 3.3.4 `4a05c408` sur `master`. Derni
 Le diff et le journal Git associent les changements à leurs commits. Des cas JVM couvrent le propriétaire du résultat MCP, la connexion, la taille et l'expiration. Les tests Android et fournisseurs réels restent à réaliser, avec contrôles détaillés dans `MARONI_VALIDATION.md`.
 
 Le commit `ab56605a` introduit l'isolation MCP, le durcissement des sauvegardes et la CI de livraison. Le commit suivant uniformise le nom du lanceur dans toutes les langues et ajoute les avertissements HTTP aux formulaires WebDAV et S3.
+
+## Validation locale de l’alpha
+
+- L’APK GitHubDebug universel a été assemblé à partir du code applicatif du commit `8b63519d`. `apksigner` a validé sa signature de développement v2 et `zipalign` son alignement. `aapt` confirme Maroni IA, `io.github.odi2050.maroniia.debug`, versionCode 1, version 0.1.0-alpha.1, Android 8 minimum, ARM64 et x86-64.
+- SHA-256 de `Maroni-IA-0.1.0-alpha.1-debug.apk` (63 988 140 octets) `d2bba1bb6e73186520da40076b54b239a8bbe5ec0f4e9cdf0c7625700ba615e0`.
+- Après la correction du test de préférences dans `efd37666`, la tâche `:app:testGithubDebugUnitTest` a réussi. Le rapport contient 568 cas, dont 567 réussis, zéro échec et un test DeepSeek ignoré faute d’archive de référence. L’APK contient le même code applicatif.
+- Le workflow a été vérifié avec actionlint, le contrôle d’empreinte du certificat avec Build Tools 37 a été corrigé dans `741b505d`. GitHub indiquait encore `master` comme branche par défaut lors de la validation. Le workflow manuel sur `develop` et les secrets de publication nécessitent un accès aux réglages du dépôt. La release signée et les essais sur appareil sont en attente.

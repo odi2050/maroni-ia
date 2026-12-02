@@ -24,3 +24,7 @@ Le workflow **Maroni IA Alpha** est manuel et exécute les tests JVM avant de fo
 Télécharger l'APK et `SHA256SUMS` sur la page Releases. Vérifier l'archive avec `sha256sum --check SHA256SUMS` ou calculer son empreinte sur Windows avec `Get-FileHash -Algorithm SHA256 <APK>`. Ouvrir ensuite l'APK sur Android et autoriser son installation depuis l'application utilisée pour l'ouvrir. Ce paquet requiert Android 8 ou plus et cible les architectures ARM64 et x86-64.
 
 Pour chaque mise à jour, conserver l'applicationId et la même clé de publication, augmenter le `versionCode` et comparer l'empreinte du certificat. Les installations debug et release sont distinctes. Toute migration de données se fait par sauvegarde chiffrée et restauration. RikkaHub reste attribué comme projet d'origine.
+
+## Résultats locaux de l’alpha debug
+
+L’assembleur a produit un APK universel avec une signature de développement v2 vérifiée. Le paquet `io.github.odi2050.maroniia.debug`, la version, les architectures ARM64 et x86-64, et l’alignement ont été contrôlés. Les tests JVM du commit `efd37666` ont donné 567 réussites, zéro échec et un cas ignoré qui dépend d’une archive réelle DeepSeek. Les cases ci-dessus correspondent aux vérifications Android et aux services réels encore en attente.
