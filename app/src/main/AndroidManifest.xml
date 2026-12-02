@@ -48,7 +48,7 @@
   <application
     android:name=".RikkaHubApp"
     android:largeHeap="true"
-    android:allowBackup="true"
+    android:allowBackup="false"
     android:appCategory="productivity"
     android:dataExtractionRules="@xml/data_extraction_rules"
     android:enableOnBackInvokedCallback="true"
@@ -60,6 +60,8 @@
     android:theme="@style/Theme.Rikkahub"
     android:usesCleartextTraffic="true"
     tools:targetApi="33">
+    <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
+    <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
     <activity
       android:name=".ui.activity.SafeModeActivity"
       android:exported="false"
