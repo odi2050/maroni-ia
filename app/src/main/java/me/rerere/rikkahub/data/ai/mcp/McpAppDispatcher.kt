@@ -16,6 +16,15 @@ internal class McpAppDispatcher(
     private val mutex = Mutex()
     private var initialized = false
     private var ready = false
+    private var initialSent = false
+
+    suspend fun initialNotifications(input: JsonObject, result: JsonObject): List<JsonObject> = mutex.withLock {
+        if (!ready || initialSent) return@withLock emptyList()
+        initialSent = true
+        listOf("ui/notifications/tool-input" to input, "ui/notifications/tool-result" to result).map { (method, params) ->
+            buildJsonObject { put("jsonrpc", "2.0"); put("method", method); put("params", params) }
+        }
+    }
 
     suspend fun dispatch(raw: String): JsonObject? = mutex.withLock {
         val request = McpAppRpc.parse(raw) ?: return@withLock null
