@@ -20,6 +20,14 @@ class McpAppResultCacheTest {
         assertNotEquals(token, cache.put(server, "tool", "call1", result))
     }
 
+    @Test fun sameToolCallInDifferentMessagesCannotReusePrivateResult() {
+        val cache = McpAppResultCache { 0L }
+        val token = requireNotNull(cache.put(server, "tool", "message1:call1", result))
+        assertEquals(result, cache.get(token, server, "tool", "message1:call1"))
+        assertNull(cache.get(token, server, "tool", "message2:call1"))
+        assertNull(cache.get(token, server, "tool", "call1"))
+    }
+
     @Test fun expiresAndEvictsOldResults() {
         var now = 0L
         val cache = McpAppResultCache { now }
