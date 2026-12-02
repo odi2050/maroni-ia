@@ -151,12 +151,14 @@ class McpManager(
         args: JsonObject,
     ): kotlinx.serialization.json.JsonElement {
         require(serverId in assistant.mcpServers)
-        require(toolName == originatingTool)
         val allowed = getAllAvailableTools(assistant).any {
             it.first == serverId && it.third.name == toolName && it.third.appVisible
         }
         require(allowed)
         requireNotNull(sessionRegistry.readAppResource(serverId, originatingTool))
+        require(getAllAvailableTools(assistant).any {
+            it.first == serverId && it.third.name == toolName && it.third.appVisible
+        })
         return Json.encodeToJsonElement(
             io.modelcontextprotocol.kotlin.sdk.types.CallToolResult.serializer(),
             sessionRegistry.callTool(serverId, toolName, args),
