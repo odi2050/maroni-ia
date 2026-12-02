@@ -1942,4 +1942,6 @@
     <string name="maroni_mcp_confirm_title">Allow MCP app action?</string>
     <string name="maroni_mcp_allow_once">Allow once</string>
     <string name="maroni_mcp_deny">Deny</string>
+    <string name="maroni_mcp_expand">Full screen</string>
+    <string name="maroni_mcp_collapse">Return to conversation</string>
 </resources>
