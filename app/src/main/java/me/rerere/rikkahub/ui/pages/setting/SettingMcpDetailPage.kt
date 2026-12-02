@@ -506,6 +506,18 @@ private fun McpCommonOptionsConfigure(
             )
         }
 
+        val maroniServerUrl = when (config) {
+            is McpServerConfig.SseTransportServer -> config.url
+            is McpServerConfig.StreamableHTTPServer -> config.url
+        }
+        if (maroniServerUrl.trim().startsWith("http://", ignoreCase = true)) {
+            Text(
+                text = stringResource(R.string.maroni_http_warning),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+
         HorizontalDivider()
 
         // 请求头配置
