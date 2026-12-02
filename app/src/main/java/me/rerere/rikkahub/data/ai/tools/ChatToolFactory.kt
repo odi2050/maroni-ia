@@ -116,7 +116,7 @@ class ChatToolFactory(
     }
 
     private fun truncateOutput(output: List<UIMessagePart>): List<UIMessagePart> {
-        val textParts = output.filterIsInstance<UIMessagePart.Text>()
+        val textParts = output.filterIsInstance<UIMessagePart.Text>().filter { it.metadata?.containsKey("maroniAppResult") != true }
         val totalChars = textParts.sumOf { it.text.length }
         if (totalChars <= MAX_TOOL_OUTPUT_CHARS) return output
 
@@ -137,7 +137,7 @@ class ChatToolFactory(
                     append(fullText.take(TOOL_OUTPUT_PREVIEW_CHARS))
                 }
             )
-        ) + output.filter { it !is UIMessagePart.Text }
+        ) + output.filter { it !is UIMessagePart.Text || it.metadata?.containsKey("maroniAppResult") == true }
     }
 
     private suspend fun createWorkspaceToolsIfReady(
