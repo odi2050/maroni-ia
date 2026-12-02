@@ -424,6 +424,19 @@ private fun MessagePartsBlock(
                                         serverId = serverId,
                                         toolName = match.third.name,
                                         invocationId = tool.toolCallId,
+                                        input = kotlinx.serialization.json.buildJsonObject {
+                                            put("arguments", tool.inputAsJson())
+                                        },
+                                        result = kotlinx.serialization.json.buildJsonObject {
+                                            put("content", kotlinx.serialization.json.JsonArray(
+                                                tool.output.filterIsInstance<UIMessagePart.Text>().map { part ->
+                                                    kotlinx.serialization.json.buildJsonObject {
+                                                        put("type", kotlinx.serialization.json.JsonPrimitive("text"))
+                                                        put("text", kotlinx.serialization.json.JsonPrimitive(part.text))
+                                                    }
+                                                }
+                                            ))
+                                        },
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                 }
