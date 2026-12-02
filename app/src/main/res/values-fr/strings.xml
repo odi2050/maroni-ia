@@ -291,4 +291,6 @@
   <string name="floating_chat_collapse">Réduire</string>
   <string name="workspace_detail_storage_path">Chemin</string>
   <string name="maroni_http_warning">HTTP ne chiffre pas les échanges. Les clés API et les messages peuvent être interceptés. Privilégiez HTTPS, notamment hors d’un réseau local de confiance.</string>
+    <string name="maroni_slogan">Votre IA. Vos données. Votre liberté.</string>
+    <string name="maroni_upstream_credit">Basé sur le projet open source RikkaHub.</string>
 </resources>
