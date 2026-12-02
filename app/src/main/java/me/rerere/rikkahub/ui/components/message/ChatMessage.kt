@@ -76,6 +76,10 @@ import me.rerere.hugeicons.stroke.File02
 import me.rerere.hugeicons.stroke.MusicNote03
 import me.rerere.hugeicons.stroke.Video01
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.ai.mcp.McpManager
+import me.rerere.rikkahub.ui.components.ui.McpAppConversationPanel
+import org.koin.compose.koinInject
+import kotlin.uuid.Uuid
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.AssistantAffectScope
@@ -399,6 +403,29 @@ private fun MessagePartsBlock(
                             }
 
                             is ThinkingStep.NoticeStep -> ChatMessageNoticeStep(notice = step.notice)
+                        }
+                    }
+                }
+                if (assistant != null) {
+                    val manager = koinInject<McpManager>()
+                    block.steps.filterIsInstance<ThinkingStep.ToolStep>().forEach { step ->
+                        val tool = step.tool
+                        if (tool.isExecuted && tool.approvalState !is me.rerere.ai.ui.ToolApprovalState.Denied &&
+                            tool.toolCallId.isNotBlank()) {
+                            val match = Regex("^mcp__([0-9a-f]{32})__(.+)$").matchEntire(tool.toolName)
+                            if (match != null) {
+                                val serverId = Uuid.parseHex(match.groupValues[1])
+                                key(tool.toolCallId, serverId) {
+                                    McpAppConversationPanel(
+                                        manager = manager,
+                                        assistant = assistant,
+                                        serverId = serverId,
+                                        toolName = match.groupValues[2],
+                                        invocationId = tool.toolCallId,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
