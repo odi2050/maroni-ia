@@ -193,6 +193,7 @@ fun ChatMessage(
             LocalWorkspaceId provides assistant?.workspaceId?.toString(),
         ) {
             MessagePartsBlock(
+                messageId = message.id.toString(),
                 assistant = assistant,
                 role = message.role,
                 parts = message.parts,
@@ -303,6 +304,7 @@ private const val COLLAPSED_VISIBLE_STEPS = 2
 @OptIn(FlowPreview::class)
 @Composable
 private fun MessagePartsBlock(
+    messageId: String,
     assistant: Assistant?,
     role: MessageRole,
     model: Model?,
@@ -433,7 +435,7 @@ private fun MessagePartsBlock(
                                         },
                                         result = tool.output.filterIsInstance<UIMessagePart.Text>()
                                             .mapNotNull { (it.metadata?.get("maroniAppResult") as? kotlinx.serialization.json.JsonPrimitive)?.content }
-                                            .singleOrNull()?.let { token -> manager.getAppResult(token, serverId, match.third.name, tool.toolCallId) }
+                                            .singleOrNull()?.let { token -> manager.getAppResult(token, serverId, match.third.name, tool.toolCallId, messageId) }
                                             ?: kotlinx.serialization.json.buildJsonObject {
                                             put("content", kotlinx.serialization.json.JsonArray(
                                                 tool.output.filterIsInstance<UIMessagePart.Text>().filter { it.metadata?.containsKey("maroniAppResult") != true }.map { part ->
