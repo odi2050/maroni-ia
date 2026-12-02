@@ -33,7 +33,7 @@ class UpdateChecker(
     }
 
     fun downloadUpdate(context: Context, download: UpdateDownload) {
-        context.openUrl("https://github.com/odi2050/maroni-ia/releases")
+        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/odi2050/maroni-ia/releases")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
 
