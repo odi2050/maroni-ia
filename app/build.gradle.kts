@@ -196,6 +196,7 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.browser)
     implementation("androidx.webkit:webkit:1.14.0")
+    implementation("com.google.crypto.tink:tink-android:1.18.0")
     implementation(libs.androidx.profileinstaller)
     implementation(libs.termux.terminal.view) {
         // terminal-emulator 由仓库内的 :terminal 模块提供, 不再引入上游 aar
