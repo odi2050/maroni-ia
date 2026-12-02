@@ -37,6 +37,7 @@ fun S3Tab(
     val scope = rememberCoroutineScope()
     var showBackupFiles by remember { mutableStateOf(false) }
     var restoringItemId by remember { mutableStateOf<String?>(null) }
+    var showPassword by remember { mutableStateOf(false) }
     var isBackingUp by remember { mutableStateOf(false) }
 
     fun updateS3Config(newConfig: S3Config) {
@@ -65,26 +66,7 @@ fun S3Tab(
                 }
             }
         },
-        onBackup = {
-            scope.launch {
-                isBackingUp = true
-                runCatching {
-                    vm.backupToS3()
-                    vm.loadS3BackupFileItems()
-                    toaster.show(
-                        context.getString(R.string.backup_page_backup_success),
-                        type = ToastType.Success
-                    )
-                }.onFailure {
-                    it.printStackTrace()
-                    toaster.show(
-                        it.message ?: context.getString(R.string.backup_page_unknown_error),
-                        type = ToastType.Error
-                    )
-                }
-                isBackingUp = false
-            }
-        },
+        onBackup = { showPassword = true },
     ) {
         RemoteBackupStatus(
             lastBackupTime = settings.backupReminderConfig.lastBackupTime,
@@ -167,4 +149,33 @@ fun S3Tab(
             onDismiss = { showBackupFiles = false },
         )
     }
+    if (showPassword) {
+        me.rerere.rikkahub.ui.pages.backup.components.BackupPasswordDialog(
+            creating = true,
+            onDismiss = { showPassword = false },
+            onPassword = { password ->
+                showPassword = false
+            scope.launch {
+                isBackingUp = true
+                runCatching {
+                    vm.backupToS3(password)
+                    vm.loadS3BackupFileItems()
+                    toaster.show(
+                        context.getString(R.string.backup_page_backup_success),
+                        type = ToastType.Success
+                    )
+                }.onFailure {
+                    it.printStackTrace()
+                    toaster.show(
+                        it.message ?: context.getString(R.string.backup_page_unknown_error),
+                        type = ToastType.Error
+                    )
+                }
+                password.fill('\u0000')
+                isBackingUp = false
+            }
+            }
+        )
+    }
+
 }
