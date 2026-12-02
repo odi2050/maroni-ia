@@ -30,3 +30,14 @@ Run 46952491402, commit 33f00e7 : succès de la compilation GithubDebug, tâche 
 - Sauvegardes : primitive et tests écrits, intégration et streaming non réalisés. Les exports actuels restent non chiffrés.
 - Workflow vérifié en déclenchement manuel uniquement. Ne lancer ni compilation ni tests avant autorisation explicite du propriétaire.
 - Restent notamment : sauvegardes, audit MCP et OAuth, traductions, mise à jour indépendante, audit des dépendances et validation sur appareil.
+
+
+## Point de reprise alpha — état le plus récent
+
+Cette section remplace les constats devenus obsolètes ci-dessus.
+
+- Sauvegardes : chiffrement streaming Tink v2 intégré aux parcours local, WebDAV et S3 ; import historique ZIP avec avertissement ; limites d'extraction et nettoyage du répertoire temporaire ajoutés. Tests écrits, non exécutés. Vérifier les chemins d'export sans mot de passe, les limites de téléchargement et la restauration après erreur.
+- MCP Apps : négociation de capacité, lecture des ressources ui://, WebView isolée, pont JSON-RPC, confirmations, visibilité des outils, cache privé et affichage dans les conversations implémentés. Plein écran recrée la WebView. Isolation explicite par conversation et conformité réelle restent à valider.
+- Priorité alpha : arrêter les extensions de périmètre, corriger les incohérences statiques, préparer la signature et documenter les tests sur appareil.
+- Aucun APK Maroni validé. Ne pas présenter les fonctionnalités implémentées comme testées.
+- Compilation, tests Gradle et publication suspendus jusqu'au feu vert explicite du propriétaire. HTTP et HTTPS restent autorisés.
