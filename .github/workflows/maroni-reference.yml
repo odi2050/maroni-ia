@@ -3,10 +3,14 @@ on:
   push:
     branches: [develop]
   workflow_dispatch:
+concurrency:
+  group: maroni-reference-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -17,12 +21,15 @@ jobs:
         with:
           distribution: jetbrains
           java-version: '21'
+          cache: gradle
       - uses: pnpm/action-setup@v4
         with:
           version: 11
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: pnpm
+          cache-dependency-path: web-ui/pnpm-lock.yaml
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools'
