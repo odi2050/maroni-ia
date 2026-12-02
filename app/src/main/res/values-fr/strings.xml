@@ -300,4 +300,7 @@
     <string name="maroni_mcp_collapse">Retour à la conversation</string>
     <string name="maroni_mcp_open">Ouvrir l’interface interactive</string>
     <string name="maroni_mcp_close">Fermer l’interface interactive</string>
+    <string name="maroni_backup_password">Mot de passe de sauvegarde</string>
+    <string name="maroni_backup_confirm_password">Confirmer le mot de passe</string>
+    <string name="maroni_backup_password_notice">Utilisez au moins 12 caractères. Conservez ce mot de passe : il est indispensable à la restauration.</string>
 </resources>
