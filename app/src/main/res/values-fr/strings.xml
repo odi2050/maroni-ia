@@ -303,4 +303,6 @@
     <string name="maroni_backup_password">Mot de passe de sauvegarde</string>
     <string name="maroni_backup_confirm_password">Confirmer le mot de passe</string>
     <string name="maroni_backup_password_notice">Utilisez au moins 12 caractères. Conservez ce mot de passe : il est indispensable à la restauration.</string>
+    <string name="maroni_legacy_backup">Ancienne sauvegarde</string>
+    <string name="maroni_legacy_backup_notice">Cette sauvegarde n’est pas chiffrée. Restaurez-la uniquement si sa provenance est fiable.</string>
 </resources>
