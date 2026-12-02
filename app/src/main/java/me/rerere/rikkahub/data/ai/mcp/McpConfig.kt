@@ -56,7 +56,9 @@ data class McpTool(
     val name: String = "",
     val description: String? = null,
     val inputSchema: InputSchema? = null,
-    val needsApproval: Boolean = false
+    val needsApproval: Boolean = false,
+    val modelVisible: Boolean = true,
+    val appVisible: Boolean = true,
 )
 
 @Serializable
