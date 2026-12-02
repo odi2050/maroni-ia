@@ -24,9 +24,6 @@ internal val DEFAULT_ASSISTANTS = listOf(
             - Date: {{cur_date}}
             - Locale: {{locale}}
             - Timezone: {{timezone}}
-            - Device Info: {{device_info}}
-            - System Version: {{system_version}}
-            - User Nickname: {{user}}
 
             ## Hint
             - If the user does not specify a language, reply in the user's primary language.
