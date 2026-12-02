@@ -154,8 +154,13 @@ class BackupManager(
                     val stagedWal = File(stagedDatabase.path + "-wal")
                     val seen = mutableSetOf<String>()
                     var restoredEntries = 0
+                    var restoredBytes = 0L
+                    val maxRestoreBytes = minOf(20L * 1024 * 1024 * 1024, staging.usableSpace / 2)
+                    val maxEntryBytes = 8L * 1024 * 1024 * 1024
+                    var inspectedEntries = 0
                     ZipFile(archive).use { zip ->
                         for (entry in zip.entries()) {
+                            require(++inspectedEntries <= 100_000) { "Too many backup entries" }
                             currentCoroutineContext().ensureActive()
                             if (entry.isDirectory) continue
                             val target = when (entry.name) {
@@ -173,9 +178,22 @@ class BackupManager(
                             check(target.parentFile!!.isDirectory || target.parentFile!!.mkdirs()) {
                                 "Cannot create backup staging directory"
                             }
+                            require(entry.size >= 0 && entry.size <= maxEntryBytes) { "Backup entry exceeds size limit" }
+                            require(entry.size <= maxRestoreBytes - restoredBytes) { "Backup exceeds restore size limit" }
                             zip.getInputStream(entry).use { input ->
                                 FileOutputStream(target).use { output ->
-                                    input.copyTo(output)
+                                    val buffer = ByteArray(64 * 1024)
+                                    var entryBytes = 0L
+                                    while (true) {
+                                        currentCoroutineContext().ensureActive()
+                                        val count = input.read(buffer)
+                                        if (count < 0) break
+                                        entryBytes += count
+                                        restoredBytes += count
+                                        require(entryBytes <= entry.size && restoredBytes <= maxRestoreBytes) { "Backup exceeds declared size" }
+                                        output.write(buffer, 0, count)
+                                    }
+                                    require(entryBytes == entry.size) { "Incomplete backup entry" }
                                     output.fd.sync()
                                 }
                             }
