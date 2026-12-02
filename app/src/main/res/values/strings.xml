@@ -1936,4 +1936,5 @@
   <string name="setting_display_page_chat_scroll_mode_desc">Keep your message at the top, or scroll along with the reply</string>
   <string name="setting_display_page_chat_scroll_mode_pin">Pin my message</string>
   <string name="setting_display_page_chat_scroll_mode_follow">Follow reply</string>
+  <string name="maroni_http_warning">HTTP is not encrypted. API keys and messages may be intercepted. Prefer HTTPS, especially outside a trusted local network.</string>
 </resources>
