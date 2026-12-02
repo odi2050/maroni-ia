@@ -94,7 +94,7 @@ class ChatToolFactory(
                 add(
                     Tool(
                         name = McpToolAlias.encode(serverId, tool.name),
-                        description = tool.description ?: "",
+                        description = "MCP $serverName / ${tool.name}: ${tool.description.orEmpty()}",
                         parameters = { tool.inputSchema },
                         needsApproval = { tool.needsApproval },
                         execute = { mcpManager.callTool(serverId, tool.name, it.jsonObject) },
