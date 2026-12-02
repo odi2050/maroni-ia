@@ -290,10 +290,23 @@ fun ImportExportTab(
     }
 
     pendingRestoreUri?.let { sourceUri ->
-        me.rerere.rikkahub.ui.pages.backup.components.BackupPasswordDialog(
-            creating = false,
-            onDismiss = { pendingRestoreUri = null },
-            onPassword = { password ->
+        val format by androidx.compose.runtime.produceState<String?>(null, sourceUri) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try {
+                    val header = ByteArray(15)
+                    requireNotNull(context.contentResolver.openInputStream(sourceUri)).use {
+                        java.io.DataInputStream(it).readFully(header)
+                    }
+                    when {
+                        header.toString(Charsets.US_ASCII) in setOf("MARONI-BACKUP-1", "MARONI-BACKUP-2") -> "encrypted"
+                        header.take(4) == listOf<Byte>(80, 75, 3, 4) -> "zip"
+                        else -> "unknown"
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { "unknown" }
+            }
+        }
+        val restore: (CharArray?) -> Unit = { password ->
                 pendingRestoreUri = null
                 scope.launch {
                     isRestoring = true
@@ -314,12 +327,28 @@ fun ImportExportTab(
                     } catch (e: Exception) {
                         toaster.show(context.getString(R.string.backup_page_restore_failed, e.message ?: ""), type = ToastType.Error)
                     } finally {
-                        password.fill('\u0000')
+                        password?.fill('\u0000')
                         isRestoring = false
                     }
                 }
-            }
-        )
+        }
+        when (format) {
+            "encrypted" -> me.rerere.rikkahub.ui.pages.backup.components.BackupPasswordDialog(
+                creating = false, onDismiss = { pendingRestoreUri = null }, onPassword = { restore(it) }
+            )
+            "zip" -> AlertDialog(
+                onDismissRequest = { pendingRestoreUri = null },
+                title = { Text(stringResource(R.string.maroni_legacy_backup)) },
+                text = { Text(stringResource(R.string.maroni_legacy_backup_notice)) },
+                confirmButton = { TextButton(onClick = { restore(null) }) { Text(stringResource(R.string.confirm)) } },
+                dismissButton = { TextButton(onClick = { pendingRestoreUri = null }) { Text(stringResource(R.string.cancel)) } }
+            )
+            "unknown" -> AlertDialog(
+                onDismissRequest = { pendingRestoreUri = null },
+                text = { Text(stringResource(R.string.backup_page_unknown_error)) },
+                confirmButton = { TextButton(onClick = { pendingRestoreUri = null }) { Text(stringResource(R.string.confirm)) } }
+            )
+        }
     }
 
     if (showExportPassword) {
