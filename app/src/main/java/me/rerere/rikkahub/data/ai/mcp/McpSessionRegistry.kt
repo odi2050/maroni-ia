@@ -135,6 +135,11 @@ internal class McpSessionRegistry(
     }
 
     suspend fun callTool(serverId: Uuid, toolName: String, args: JsonObject): CallToolResult {
+        val allowed = settingsStore.settingsFlow.value.mcpServers.any { server ->
+            server.id == serverId && server.commonOptions.enable &&
+                server.commonOptions.tools.any { it.name == toolName && it.enable }
+        }
+        if (!allowed) throw McpClientUnavailableException("MCP tool is not enabled")
         val session = sessions[serverId]
             ?: throw McpClientUnavailableException("No MCP session for server $serverId")
         val freshConfig = oauthCoordinator.ensureFreshToken(session.config)
