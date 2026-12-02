@@ -120,7 +120,7 @@ jobs:
             --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
             --out "$apk" "$RUNNER_TEMP/maroni-aligned.apk"
           "$tools/zipalign" -c -P 16 4 "$apk"
-          actual="$("$tools/apksigner" verify --print-certs "$apk" | awk -F ': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}')"
+          actual="$("$tools/apksigner" verify --print-certs "$apk" | awk -F ': ' '/certificate SHA-256 digest:/ {print $NF}' | sort -u)"
           [[ "${actual,,}" == "${CERT_SHA256,,}" ]]
           badging="$("$tools/aapt" dump badging "$apk")"
           grep -Fq "name='io.github.odi2050.maroniia' versionCode='1' versionName='0.1.0-alpha.1'" <<< "$badging"
