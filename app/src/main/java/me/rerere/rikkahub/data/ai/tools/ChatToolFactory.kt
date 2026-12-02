@@ -85,6 +85,10 @@ class ChatToolFactory(
             if (invalidNames.isNotEmpty()) {
                 throw InvalidMcpServerNamesException(invalidNames)
             }
+            val duplicateNames = mcpTools.groupBy { (serverId, serverName, tool) ->
+                "mcp__${serverName}__${tool.name}"
+            }.filterValues { entries -> entries.size > 1 }.keys
+            require(duplicateNames.isEmpty()) { "Ambiguous MCP tool names" }
             mcpTools.forEach { (serverId, serverName, tool) ->
                 add(
                     Tool(
