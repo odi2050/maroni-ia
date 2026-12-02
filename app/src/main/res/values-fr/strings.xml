@@ -296,4 +296,6 @@
     <string name="maroni_mcp_confirm_title">Autoriser cette action MCP ?</string>
     <string name="maroni_mcp_allow_once">Autoriser une fois</string>
     <string name="maroni_mcp_deny">Refuser</string>
+    <string name="maroni_mcp_expand">Plein écran</string>
+    <string name="maroni_mcp_collapse">Retour à la conversation</string>
 </resources>
