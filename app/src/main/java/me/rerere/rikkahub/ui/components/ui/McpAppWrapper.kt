@@ -18,21 +18,43 @@ internal object McpAppWrapper {
 const frame = document.getElementById("app");
 const host = window.maroniHost;
 if (host) {
-  let pending = 0;
+  const pending = new Map();
+  let windowStart = Date.now();
+  let count = 0;
+  function requestKey(id) { return JSON.stringify(id); }
   window.addEventListener("message", function(e) {
     if (e.source !== frame.contentWindow || e.origin !== "null") return;
     if (!e.data || typeof e.data !== "object" || Array.isArray(e.data)) return;
     try {
       const raw = JSON.stringify(e.data);
-      if (raw.length > 262144 || pending >= 16) return;
-      if (e.data.id !== undefined) pending++;
+      const now = Date.now();
+      if (now - windowStart >= 1000) { windowStart = now; count = 0; }
+      if (++count > 32 || raw.length > 262144 || pending.size >= 16) return;
+      if (e.data.id !== undefined) {
+        const id = e.data.id;
+        if (typeof id !== "string" && !Number.isSafeInteger(id)) return;
+        const key = requestKey(id);
+        if (pending.has(key)) return;
+        pending.set(key, setTimeout(function() {
+          pending.delete(key);
+          frame.contentWindow.postMessage({
+            jsonrpc: "2.0", id: id,
+            error: {code: -32000, message: "Host request timed out"}
+          }, "*");
+        }, 180000));
+      }
       host.postMessage(raw);
     } catch (_) {}
   });
   host.onmessage = function(e) {
     try {
       const result = JSON.parse(e.data);
-      if (pending > 0) pending--;
+      if (result.id !== undefined) {
+        const key = requestKey(result.id);
+        if (!pending.has(key)) return;
+        clearTimeout(pending.get(key));
+        pending.delete(key);
+      }
       frame.contentWindow.postMessage(result, "*");
     } catch (_) {}
   };
