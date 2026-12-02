@@ -29,8 +29,9 @@ class WebDavSync(
         Log.i(TAG, "testConnection: Connection successful")
     }
 
-    suspend fun backup(config: WebDavConfig) = withContext(Dispatchers.IO) {
-        val file = prepareBackupFile(config)
+    suspend fun backup(config: WebDavConfig, password: CharArray? = null) = withContext(Dispatchers.IO) {
+        val file = prepareBackupFile(config, password)
+        try {
         val client = getClient(config)
 
         // Ensure the backup directory exists
@@ -40,13 +41,12 @@ class WebDavSync(
         client.put(
             path = file.name,
             file = file,
-            contentType = "application/zip"
+            contentType = if (password != null) "application/octet-stream" else "application/zip"
         ).getOrThrow()
 
         Log.i(TAG, "backup: Uploaded ${file.name} (${file.length().fileSizeToString()})")
 
-        // Clean up temp file
-        file.delete()
+        } finally { file.delete() }
     }
 
     suspend fun listBackupFiles(config: WebDavConfig): List<WebDavBackupItem> = withContext(Dispatchers.IO) {
@@ -58,7 +58,7 @@ class WebDavSync(
         val resources = client.list().getOrThrow()
 
         resources
-            .filter { !it.isCollection && it.displayName.startsWith("backup_") && it.displayName.endsWith(".zip") }
+            .filter { !it.isCollection && (it.displayName.startsWith("backup_") && it.displayName.endsWith(".zip") || it.displayName.startsWith("maroni_backup_") && it.displayName.endsWith(".maroni")) }
             .map { resource ->
                 WebDavBackupItem(
                     href = resource.href,
@@ -70,7 +70,7 @@ class WebDavSync(
             .sortedByDescending { it.lastModified }
     }
 
-    suspend fun restore(config: WebDavConfig, item: WebDavBackupItem) = withContext(Dispatchers.IO) {
+    suspend fun restore(config: WebDavConfig, item: WebDavBackupItem, password: CharArray? = null) = withContext(Dispatchers.IO) {
         val client = getClient(config)
         val backupFile = File.createTempFile("restore-", ".zip", context.cacheDir)
 
@@ -82,7 +82,7 @@ class WebDavSync(
             Log.i(TAG, "restore: Downloaded ${backupFile.length().fileSizeToString()}")
 
             // Restore from backup file
-            restoreFromBackupFile(backupFile, config)
+            restoreFromBackupFile(backupFile, config, password)
         } finally {
             // Clean up temp file
             if (backupFile.exists()) {
@@ -98,20 +98,23 @@ class WebDavSync(
         Log.i(TAG, "deleteBackupFile: Deleted ${item.displayName}")
     }
 
-    suspend fun restoreFromLocalFile(file: File, config: WebDavConfig) {
-        restoreFromBackupFile(file, config)
+    suspend fun restoreFromLocalFile(file: File, config: WebDavConfig, password: CharArray? = null) {
+        restoreFromBackupFile(file, config, password)
     }
 
-    suspend fun prepareBackupFile(config: WebDavConfig): File = backupManager.createBackup(
-        includeDatabase = WebDavConfig.BackupItem.DATABASE in config.items,
-        includeFiles = WebDavConfig.BackupItem.FILES in config.items,
-    )
+    suspend fun prepareBackupFile(config: WebDavConfig, password: CharArray? = null): File {
+        val database = WebDavConfig.BackupItem.DATABASE in config.items
+        val files = WebDavConfig.BackupItem.FILES in config.items
+        return if (password != null) backupManager.createEncryptedBackup(database, files, password)
+        else backupManager.createBackup(database, files)
+    }
 
-    private suspend fun restoreFromBackupFile(backupFile: File, config: WebDavConfig) = backupManager.stageRestore(
-        archive = backupFile,
-        includeDatabase = WebDavConfig.BackupItem.DATABASE in config.items,
-        includeFiles = WebDavConfig.BackupItem.FILES in config.items,
-    )
+    private suspend fun restoreFromBackupFile(backupFile: File, config: WebDavConfig, password: CharArray?) {
+        val database = WebDavConfig.BackupItem.DATABASE in config.items
+        val files = WebDavConfig.BackupItem.FILES in config.items
+        if (password != null) backupManager.stageEncryptedRestore(backupFile, database, files, password)
+        else backupManager.stageRestore(backupFile, database, files)
+    }
 
 }
 
