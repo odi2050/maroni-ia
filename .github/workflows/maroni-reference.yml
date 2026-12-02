@@ -45,7 +45,7 @@ jobs:
           python3 - <<'PY'
           import json
           from pathlib import Path
-          config = {"project_info":{"project_number":"000000000000","project_id":"maroni-reference-invalid"},"client":[{"client_info":{"mobilesdk_app_id":"1:000000000000:android:0000000000000000","android_client_info":{"package_name":p}},"api_key":[{"current_key":"REFERENCE_PLACEHOLDER_NOT_A_REAL_KEY"}]} for p in ["me.rerere.rikkahub","me.rerere.rikkahub.debug"]],"configuration_version":"1"}
+          config = {"project_info":{"project_number":"000000000000","project_id":"maroni-reference-invalid"},"client":[{"client_info":{"mobilesdk_app_id":"1:000000000000:android:0000000000000000","android_client_info":{"package_name":p}},"api_key":[{"current_key":"REFERENCE_PLACEHOLDER_NOT_A_REAL_KEY"}]} for p in ["io.github.odi2050.maroniia","io.github.odi2050.maroniia.debug"]],"configuration_version":"1"}
           Path("app/google-services.json").write_text(json.dumps(config))
           PY
       - name: Compile reference (not for distribution)
