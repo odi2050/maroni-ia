@@ -546,9 +546,9 @@ private fun mergeTools(storedTools: List<McpTool>, serverTools: List<Tool>): Lis
     val toolsByName = storedTools.associateBy { it.name }
     return serverTools.map { serverTool ->
         val meta = (Json.encodeToJsonElement(serverTool) as? JsonObject)?.get("_meta") as? JsonObject
-        val ui = McpAppMetadata.parse(meta)
-        val modelVisible = ui?.modelVisible ?: (meta?.containsKey("ui") != true)
-        val appVisible = ui?.appVisible == true
+        val visibility = McpAppMetadata.parseVisibility(meta).orEmpty()
+        val modelVisible = "model" in visibility
+        val appVisible = "app" in visibility
         toolsByName[serverTool.name]?.copy(
             description = serverTool.description,
             inputSchema = serverTool.inputSchema.toSchema(),
