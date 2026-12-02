@@ -33,6 +33,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import me.rerere.ai.core.ReasoningLevel
+import me.rerere.rikkahub.utils.MaroniSecretCipher
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.toMutablePreferences
 import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.data.datastore.migration.PreferenceStoreV1Migration
 import me.rerere.rikkahub.data.datastore.migration.PreferenceStoreV2Migration
@@ -93,8 +96,9 @@ private fun createSettingsDataStore(context: Context): DataStore<Preferences> {
 class SettingsStore internal constructor(
     private val dataStore: DataStore<Preferences>,
     scope: CoroutineScope,
+    private val encryptSecrets: Boolean = false,
 ) {
-    constructor(context: Context, scope: AppScope) : this(context.settingsStore, scope)
+    constructor(context: Context, scope: AppScope) : this(context.settingsStore, scope, true)
 
     companion object {
         // 版本号
@@ -194,6 +198,7 @@ class SettingsStore internal constructor(
             context.settingsStore.edit { preferences ->
                 preferences[LAUNCH_COUNT] = launchCount
                 preferences.putSettings(settings.normalized())
+                preferences.encryptMaroniSecrets()
             }
         }
     }
@@ -229,7 +234,12 @@ class SettingsStore internal constructor(
         // 整份设置的 JSON 解码很重，不能放在主线程
         scope.launch(Dispatchers.Default) {
             state.value = try {
-                preferencesFlow.first().toSettings().normalized()
+                if (encryptSecrets) {
+                    dataStore.edit { it.encryptMaroniSecrets() }
+                    preferencesFlow.first().decryptMaroniSecrets().toSettings().normalized()
+                } else {
+                    preferencesFlow.first().toSettings().normalized()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -279,7 +289,10 @@ class SettingsStore internal constructor(
                 val latest = state.value
                 val base = persisted
                 if (latest !== base) {
-                    dataStore.edit { preferences -> preferences.putSettings(latest, base) }
+                    dataStore.edit { preferences ->
+                        preferences.putSettings(latest, base)
+                        if (encryptSecrets) preferences.encryptMaroniSecrets()
+                    }
                     persisted = latest
                 }
             }
@@ -364,5 +377,27 @@ class SettingsStore internal constructor(
                 quickMessageIds = quickMessageIds,
             )
         }
+    }
+}
+
+
+// Encrypt complete credential-bearing fields, including custom provider headers.
+private val maroniSecretFields = with(SettingsStore) {
+    listOf(PROVIDERS, NETWORK_SETTING, SEARCH_SERVICES, SEARCH_COMMON, MCP_SERVERS,
+        WEBDAV_CONFIG, S3_CONFIG, UPLOAD_S3_CONFIG, MEDIA_GENERATION_PROVIDERS,
+        TTS_PROVIDERS, ASR_PROVIDERS, WEB_SERVER_ACCESS_PASSWORD)
+}
+
+private fun MutablePreferences.encryptMaroniSecrets() {
+    for (key in maroniSecretFields) {
+        val value = this[key] ?: continue
+        if (!value.startsWith("maroni:v1:")) this[key] = MaroniSecretCipher.encrypt(value)
+    }
+}
+
+private fun Preferences.decryptMaroniSecrets(): Preferences = toMutablePreferences().apply {
+    for (key in maroniSecretFields) {
+        val value = this[key] ?: continue
+        this[key] = MaroniSecretCipher.decrypt(value)
     }
 }
