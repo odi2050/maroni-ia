@@ -35,7 +35,6 @@ import kotlinx.coroutines.withContext
 import me.rerere.ai.core.ReasoningLevel
 import me.rerere.rikkahub.utils.MaroniSecretCipher
 import androidx.datastore.preferences.core.MutablePreferences
-import androidx.datastore.preferences.core.toMutablePreferences
 import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.data.datastore.migration.PreferenceStoreV1Migration
 import me.rerere.rikkahub.data.datastore.migration.PreferenceStoreV2Migration
@@ -383,7 +382,7 @@ class SettingsStore internal constructor(
 
 // Encrypt complete credential-bearing fields, including custom provider headers.
 private val maroniSecretFields = with(SettingsStore) {
-    listOf(PROVIDERS, NETWORK_SETTING, SEARCH_SERVICES, SEARCH_COMMON, MCP_SERVERS,
+    listOf(PROVIDERS, ASSISTANTS, NETWORK_SETTING, SEARCH_SERVICES, SEARCH_COMMON, MCP_SERVERS,
         WEBDAV_CONFIG, S3_CONFIG, UPLOAD_S3_CONFIG, MEDIA_GENERATION_PROVIDERS,
         TTS_PROVIDERS, ASR_PROVIDERS, WEB_SERVER_ACCESS_PASSWORD)
 }
