@@ -66,6 +66,11 @@ class McpManager(
         install(SSE)
     }
 
+    private val appResults = McpAppResultCache()
+
+    internal fun getAppResult(token: String, serverId: Uuid, toolName: String, invocationId: String): JsonObject? =
+        appResults.get(token, serverId, toolName, invocationId)
+
     private val statusStore = McpStatusStore()
     private val oauthCallbackServer = OAuthLoopbackCallbackServer(
         port = MCP_OAUTH_CALLBACK_PORT,
@@ -129,7 +134,8 @@ class McpManager(
             return listOf(UIMessagePart.Text("Failed to execute MCP tool: ${e.message ?: e.javaClass.name}"))
         }
         // Structured content is part of the model-facing MCP result; never include private _meta.
-        val structured = (Json.encodeToJsonElement(result) as? JsonObject)?.get("structuredContent")
+        val nativeResult = Json.encodeToJsonElement(result) as? JsonObject
+        val structured = nativeResult?.get("structuredContent")
         val parts = result.content.map { content ->
             when (content) {
                 is TextContent -> UIMessagePart.Text(content.text)
@@ -137,9 +143,20 @@ class McpManager(
                 else -> UIMessagePart.Text(JsonInstant.encodeToString(content))
             }
         }
-        return if (structured != null && structured !is kotlinx.serialization.json.JsonNull) {
+        val output = if (structured != null && structured !is kotlinx.serialization.json.JsonNull) {
             parts + UIMessagePart.Text(structured.toString())
         } else parts
+        val invocation = kotlin.coroutines.coroutineContext[me.rerere.ai.core.ToolInvocationContext]?.invocationId
+        val appAllowed = settingsStore.settingsFlow.value.mcpServers.any { server ->
+            server.id == serverId && server.commonOptions.enable && server.commonOptions.tools.any {
+                it.name == toolName && it.enable && it.appVisible
+            }
+        }
+        val token = if (appAllowed && invocation != null && nativeResult != null)
+            appResults.put(serverId, toolName, invocation, nativeResult) else null
+        if (token == null) return output
+        val marker = UIMessagePart.Text("", JsonObject(mapOf("maroniAppResult" to kotlinx.serialization.json.JsonPrimitive(token))))
+        return output + marker
     }
 
     internal suspend fun readAppResource(serverId: Uuid, toolName: String): McpAppResource? =
