@@ -128,13 +128,18 @@ class McpManager(
         } catch (e: McpClientUnavailableException) {
             return listOf(UIMessagePart.Text("Failed to execute MCP tool: ${e.message ?: e.javaClass.name}"))
         }
-        return result.content.map { content ->
+        // Structured content is part of the model-facing MCP result; never include private _meta.
+        val structured = (Json.encodeToJsonElement(result) as? JsonObject)?.get("structuredContent")
+        val parts = result.content.map { content ->
             when (content) {
                 is TextContent -> UIMessagePart.Text(content.text)
                 is ImageContent -> convertImageContentToFilePart(content)
                 else -> UIMessagePart.Text(JsonInstant.encodeToString(content))
             }
         }
+        return if (structured != null && structured !is kotlinx.serialization.json.JsonNull) {
+            parts + UIMessagePart.Text(structured.toString())
+        } else parts
     }
 
     internal suspend fun readAppResource(serverId: Uuid, toolName: String): McpAppResource? =
