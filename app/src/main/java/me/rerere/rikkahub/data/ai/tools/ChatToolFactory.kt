@@ -8,6 +8,7 @@ import me.rerere.ai.provider.BuiltInTools
 import me.rerere.ai.provider.Model
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.rikkahub.data.ai.mcp.McpManager
+import me.rerere.rikkahub.data.ai.mcp.McpToolAlias
 import me.rerere.rikkahub.data.ai.tools.local.LocalTools
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.files.FileFolders
@@ -86,13 +87,13 @@ class ChatToolFactory(
                 throw InvalidMcpServerNamesException(invalidNames)
             }
             val duplicateNames = mcpTools.groupBy { (serverId, serverName, tool) ->
-                "mcp__${serverId.toString().replace("-", "")}__${tool.name}"
+                McpToolAlias.encode(serverId, tool.name)
             }.filterValues { entries -> entries.size > 1 }.keys
             require(duplicateNames.isEmpty()) { "Ambiguous MCP tool names" }
             mcpTools.forEach { (serverId, serverName, tool) ->
                 add(
                     Tool(
-                        name = "mcp__${serverId.toString().replace("-", "")}__${tool.name}",
+                        name = McpToolAlias.encode(serverId, tool.name),
                         description = tool.description ?: "",
                         parameters = { tool.inputSchema },
                         needsApproval = { tool.needsApproval },
