@@ -5,6 +5,10 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.util.StringValues
 import io.modelcontextprotocol.kotlin.sdk.client.Client
+import io.modelcontextprotocol.kotlin.sdk.client.ClientOptions
+import io.modelcontextprotocol.kotlin.sdk.types.ClientCapabilities
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import io.modelcontextprotocol.kotlin.sdk.client.SseClientTransport
 import io.modelcontextprotocol.kotlin.sdk.client.StreamableHttpClientTransport
 import io.modelcontextprotocol.kotlin.sdk.shared.AbstractTransport
@@ -458,7 +462,16 @@ internal class McpSessionRegistry(
     }
 
     private fun createSdkClient(config: McpServerConfig): Client = Client(
-        clientInfo = Implementation(name = config.commonOptions.name, version = "1.0")
+        clientInfo = Implementation(name = "Maroni IA", version = "0.1.0-alpha.1"),
+        options = ClientOptions(
+            capabilities = ClientCapabilities(
+                extensions = mapOf(
+                    McpAppMetadata.EXTENSION to JsonObject(
+                        mapOf("mimeTypes" to JsonArray(listOf(JsonPrimitive(McpAppMetadata.MIME_TYPE))))
+                    )
+                )
+            )
+        )
     )
 
     private fun createTransport(config: McpServerConfig): AbstractTransport = when (config) {
