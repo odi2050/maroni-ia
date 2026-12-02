@@ -160,10 +160,12 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                 },
                 actions = {
                     // 推荐提供商保留固定 id，读盘后才能按 id 补回不落盘的描述
-                    RecommendProviderButton(
-                        addedIds = settings.providers.map { it.id }.toSet(),
-                    ) { provider ->
-                        addProvider(provider.copyProvider())
+                    if (RECOMMENDED_PROVIDERS.isNotEmpty()) {
+                        RecommendProviderButton(
+                            addedIds = settings.providers.map { it.id }.toSet(),
+                        ) { provider ->
+                            addProvider(provider.copyProvider())
+                        }
                     }
                     ImportProviderButton {
                         addProvider(it.copyProvider(Uuid.random()))
