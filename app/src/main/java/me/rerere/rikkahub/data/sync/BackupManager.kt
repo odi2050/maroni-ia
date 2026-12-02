@@ -46,22 +46,19 @@ class BackupManager(
     internal suspend fun createEncryptedBackup(includeDatabase: Boolean, includeFiles: Boolean, password: CharArray): File =
         withContext(Dispatchers.IO) {
             require(password.isNotEmpty()) { "Backup password required" }
-            val plain = createBackup(includeDatabase, includeFiles)
-            var encrypted: File? = null
+            val target = File.createTempFile("maroni_backup_", ".maroni", context.cacheDir)
             try {
-                val target = File.createTempFile("maroni_backup_", ".maroni", context.cacheDir)
-                encrypted = target
-                plain.inputStream().use { input ->
-                    target.outputStream().use { output ->
-                        MaroniStreamingBackup.encrypt(input, output, password)
+                target.outputStream().use { output ->
+                    MaroniStreamingBackup.encryptArchive(output, password) { encrypted ->
+                        writeBackupArchive(encrypted, includeDatabase, includeFiles)
                     }
                 }
                 currentCoroutineContext().ensureActive()
                 target
             } catch (e: Throwable) {
-                encrypted?.delete()
+                target.delete()
                 throw e
-            } finally { plain.delete() }
+            }
         }
 
     /** Authenticate all segments before passing plaintext to the restore pipeline. */
@@ -95,10 +92,20 @@ class BackupManager(
     suspend fun createBackup(includeDatabase: Boolean, includeFiles: Boolean): File = withContext(Dispatchers.IO) {
         val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
         val archive = File.createTempFile("backup_${timestamp}_", ".zip", context.cacheDir)
+        try {
+            FileOutputStream(archive).use { writeBackupArchive(it, includeDatabase, includeFiles) }
+            archive
+        } catch (e: Throwable) {
+            archive.delete()
+            throw e
+        }
+    }
+
+    private suspend fun writeBackupArchive(output: java.io.OutputStream, includeDatabase: Boolean, includeFiles: Boolean) {
         val staging = Files.createTempDirectory(context.cacheDir.toPath(), "backup-").toFile()
         try {
             val settings = settingsStore.awaitLoaded()
-            ZipOutputStream(FileOutputStream(archive)).use { zip ->
+            ZipOutputStream(output).use { zip ->
                 zip.putNextEntry(ZipEntry("settings.json"))
                 val settingsJson = json.encodeSettings(settings, settingsStore.launchCountFlow.first())
                 zip.write(settingsJson.toByteArray(Charsets.UTF_8))
@@ -131,10 +138,6 @@ class BackupManager(
                     }
                 }
             }
-            archive
-        } catch (e: Throwable) {
-            archive.delete()
-            throw e
         } finally {
             staging.deleteRecursively()
         }
