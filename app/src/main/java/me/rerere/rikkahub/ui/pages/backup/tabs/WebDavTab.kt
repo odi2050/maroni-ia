@@ -96,6 +96,9 @@ fun WebDavTab(
                     value = webDavConfig.url,
                     onValueChange = { updateWebDavConfig(webDavConfig.copy(url = it.trim())) },
                     placeholder = { Text("https://example.com/dav") },
+                    supportingText = if (webDavConfig.url.startsWith("http://", ignoreCase = true)) {
+                        { Text(stringResource(R.string.maroni_http_warning)) }
+                    } else null,
                     singleLine = true
                 )
             }

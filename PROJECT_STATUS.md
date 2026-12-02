@@ -14,3 +14,5 @@ Branche de travail `develop`. Base RikkaHub 3.3.4 `4a05c408` sur `master`. Derni
 | Livraison | CI manuelle, vérification de signature et d'empreinte, archive universelle et préversion GitHub documentées dans `MARONI_VALIDATION.md`. |
 
 Le diff et le journal Git associent les changements à leurs commits. Des cas JVM couvrent le propriétaire du résultat MCP, la connexion, la taille et l'expiration. Les tests Android et fournisseurs réels restent à réaliser, avec contrôles détaillés dans `MARONI_VALIDATION.md`.
+
+Le commit `ab56605a` introduit l'isolation MCP, le durcissement des sauvegardes et la CI de livraison. Le commit suivant uniformise le nom du lanceur dans toutes les langues et ajoute les avertissements HTTP aux formulaires WebDAV et S3.

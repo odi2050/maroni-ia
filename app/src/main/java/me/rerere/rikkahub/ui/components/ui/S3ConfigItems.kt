@@ -34,6 +34,9 @@ fun CardGroupScope.s3ConnectionItems(
             value = config.endpoint,
             onValueChange = { onUpdate(config.copy(endpoint = it.trim())) },
             placeholder = { Text("https://s3.amazonaws.com") },
+            supportingText = if (config.endpoint.startsWith("http://", ignoreCase = true)) {
+                { Text(stringResource(R.string.maroni_http_warning)) }
+            } else null,
             singleLine = true
         )
     }
