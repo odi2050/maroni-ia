@@ -1,14 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-  <!-- Private CA support is retained for self-hosted HTTPS endpoints. -->
-  <base-config cleartextTrafficPermitted="false">
+  <!-- HTTP and HTTPS are supported for user-selected endpoints, including self-hosted services. -->
+  <base-config cleartextTrafficPermitted="true">
     <trust-anchors>
       <certificates src="system" />
       <certificates src="user" />
     </trust-anchors>
   </base-config>
-  <domain-config cleartextTrafficPermitted="true">
-    <domain>localhost</domain>
-    <domain>127.0.0.1</domain>
-  </domain-config>
 </network-security-config>
