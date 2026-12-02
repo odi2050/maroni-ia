@@ -1,6 +1,7 @@
 package me.rerere.rikkahub.data.ai.mcp
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
@@ -35,10 +36,12 @@ internal class McpAppDispatcher(
             when (policy.evaluate(request)) {
                 McpAppPolicy.Decision.DENY -> return@withLock error(-32001, "Permission denied")
                 McpAppPolicy.Decision.REQUIRE_CONFIRMATION ->
-                    if (!confirm(request)) return@withLock error(-32001, "Permission denied")
+                    if (withTimeoutOrNull(45_000L) { confirm(request) } != true)
+                        return@withLock error(-32001, "Permission denied or confirmation expired")
                 McpAppPolicy.Decision.ALLOW -> Unit
             }
-            val result = handler(request.params)
+            val result = withTimeoutOrNull(125_000L) { handler(request.params) }
+                ?: return@withLock error(-32000, "Host action timed out")
             if (request.method == "ui/initialize") initialized = true
             if (request.method == "ui/notifications/initialized") ready = true
             id?.let {
