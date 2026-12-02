@@ -1,4 +1,4 @@
-name: Maroni reference debug
+name: Maroni alpha debug
 on:
   push:
     branches: [develop]
@@ -40,16 +40,16 @@ jobs:
       - name: Install frontend
         working-directory: web-ui
         run: pnpm install --frozen-lockfile
-      - name: Compile reference (not for distribution)
+      - name: Compile Maroni alpha (internal testing)
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleGithubDebug --no-daemon --stacktrace
       - name: Run JVM tests
         run: ./gradlew :app:testGithubDebugUnitTest --no-daemon
-      - name: Upload reference APK
+      - name: Upload Maroni alpha APK
         uses: actions/upload-artifact@v4
         with:
-          name: reference-debug-NOT-MARONI
+          name: maroni-ia-0.1.0-alpha.1-debug
           path: app/build/outputs/apk/github/debug/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
