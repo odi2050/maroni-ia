@@ -21,6 +21,30 @@ val DEEPSEEK_PROVIDER_ID = Uuid.parse("f099ad5b-ef03-446d-8e78-7e36787f780b")
 
 val DEFAULT_PROVIDERS = listOf(
     ProviderSetting.OpenAI(
+        id = Uuid.parse("c7e280b1-490c-4c62-9fa0-7a13c6a9c101"),
+        name = "Mistral AI",
+        baseUrl = "https://api.mistral.ai/v1",
+        apiKey = "",
+        enabled = false,
+        builtIn = true,
+    ),
+    ProviderSetting.OpenAI(
+        id = Uuid.parse("c7e280b1-490c-4c62-9fa0-7a13c6a9c102"),
+        name = "Ollama (local)",
+        baseUrl = "http://127.0.0.1:11434/v1",
+        apiKey = "",
+        enabled = false,
+        builtIn = true,
+    ),
+    ProviderSetting.OpenAI(
+        id = Uuid.parse("c7e280b1-490c-4c62-9fa0-7a13c6a9c103"),
+        name = "vLLM (local)",
+        baseUrl = "http://127.0.0.1:8000/v1",
+        apiKey = "",
+        enabled = false,
+        builtIn = true,
+    ),
+    ProviderSetting.OpenAI(
         id = Uuid.parse("1eeea727-9ee5-4cae-93e6-6fb01a4d051e"),
         name = "OpenAI",
         baseUrl = "https://api.openai.com/v1",
@@ -47,7 +71,7 @@ val DEFAULT_PROVIDERS = listOf(
                     append("提供 OpenAI、Claude、Google Gemini 等主流模型的高并发和稳定服务")
                     appendLine()
                     append("官网：")
-                    withLink(LinkAnnotation.Url("https://aihubmix.com?aff=pG7r")) {
+                    withLink(LinkAnnotation.Url("https://aihubmix.com")) {
                         withStyle(SpanStyle(MaterialTheme.colorScheme.primary)) {
                             append("https://aihubmix.com")
                         }
@@ -270,7 +294,7 @@ val DEFAULT_PROVIDERS = listOf(
                         "MaruCode 是一家偶尔做做慈善的小破站 API，自营号池，主要提供 Codex、Claude Code、GPT Image 等主流模型，支持 Websocket 协议，明码标价(Codex 0.25x, CC 1.5x)，透明汇率(1:1)。"
                     )
                     appendLine()
-                    withLink(LinkAnnotation.Url("https://api.muteki.site/register?aff=Rikkahub&promo=Rikkahub")) {
+                    withLink(LinkAnnotation.Url("https://api.muteki.site/register")) {
                         withStyle(SpanStyle(MaterialTheme.colorScheme.primary)) {
                             append("新用户注册送 2 刀")
                         }
