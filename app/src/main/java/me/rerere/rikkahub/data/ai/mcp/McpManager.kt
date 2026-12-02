@@ -131,6 +131,9 @@ class McpManager(
         }
     }
 
+    internal suspend fun readAppResource(serverId: Uuid, toolName: String): McpAppResource? =
+        sessionRegistry.readAppResource(serverId, toolName)
+
     suspend fun addClient(config: McpServerConfig) = sessionRegistry.addClient(config)
 
     suspend fun removeClient(config: McpServerConfig) = sessionRegistry.removeClient(config)
