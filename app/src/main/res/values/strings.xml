@@ -1944,4 +1944,6 @@
     <string name="maroni_mcp_deny">Deny</string>
     <string name="maroni_mcp_expand">Full screen</string>
     <string name="maroni_mcp_collapse">Return to conversation</string>
+    <string name="maroni_mcp_open">Open interactive app</string>
+    <string name="maroni_mcp_close">Close interactive app</string>
 </resources>
