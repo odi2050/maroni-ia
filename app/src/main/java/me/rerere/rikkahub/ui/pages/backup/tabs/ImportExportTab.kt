@@ -52,6 +52,7 @@ fun ImportExportTab(
     val selectedBackupItems by vm.localBackupItems.collectAsStateWithLifecycle()
     var exportPassword by remember { mutableStateOf<CharArray?>(null) }
     var showExportPassword by remember { mutableStateOf(false) }
+    var pendingRestoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { exportPassword?.fill('\u0000') } }
     var isExporting by remember { mutableStateOf(false) }
     var isRestoring by remember { mutableStateOf(false) }
@@ -108,27 +109,15 @@ fun ImportExportTab(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         uri?.let { sourceUri ->
+            if (importType == "local") {
+                pendingRestoreUri = sourceUri
+                return@let
+            }
             scope.launch {
                 isRestoring = true
                 runCatching {
                     when (importType) {
-                        "local" -> {
-                            // 本地备份导入：处理zip文件
-                            val tempFile =
-                                File(context.cacheDir, "temp_restore_${System.currentTimeMillis()}.zip")
-
-                            context.contentResolver.openInputStream(sourceUri)?.use { inputStream ->
-                                FileOutputStream(tempFile).use { outputStream ->
-                                    inputStream.copyTo(outputStream)
-                                }
-                            }
-
-                            // 从临时文件恢复
-                            vm.restoreFromLocalFile(tempFile)
-
-                            // 清理临时文件
-                            tempFile.delete()
-                        }
+                        "local" -> error("Local restore must use the dedicated import flow")
 
                         "chatbox" -> {
                             // Chatbox Backup v2：处理 ZIP 文件
@@ -300,6 +289,39 @@ fun ImportExportTab(
         }
     }
 
+    pendingRestoreUri?.let { sourceUri ->
+        me.rerere.rikkahub.ui.pages.backup.components.BackupPasswordDialog(
+            creating = false,
+            onDismiss = { pendingRestoreUri = null },
+            onPassword = { password ->
+                pendingRestoreUri = null
+                scope.launch {
+                    isRestoring = true
+                    try {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            val temp = File.createTempFile("maroni_import_", ".maroni", context.cacheDir)
+                            try {
+                                requireNotNull(context.contentResolver.openInputStream(sourceUri)).use { input ->
+                                    temp.outputStream().use { input.copyTo(it) }
+                                }
+                                vm.restoreFromLocalFile(temp, password)
+                            } finally { temp.delete() }
+                        }
+                        toaster.show(context.getString(R.string.backup_page_restore_success), type = ToastType.Success)
+                        onShowRestartDialog()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        toaster.show(context.getString(R.string.backup_page_restore_failed, e.message ?: ""), type = ToastType.Error)
+                    } finally {
+                        password.fill('\u0000')
+                        isRestoring = false
+                    }
+                }
+            }
+        )
+    }
+
     if (showExportPassword) {
         me.rerere.rikkahub.ui.pages.backup.components.BackupPasswordDialog(
             creating = true,
@@ -347,7 +369,7 @@ fun ImportExportTab(
                     onClick = {
                         showImportConfirmDialog = false
                         importType = "local"
-                        openDocumentLauncher.launch(arrayOf("application/zip"))
+                        openDocumentLauncher.launch(arrayOf("*/*"))
                     }
                 ) {
                     Text(stringResource(R.string.confirm))
