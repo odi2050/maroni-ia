@@ -78,7 +78,7 @@ class ChatToolFactory(
                 )
             }
 
-            val mcpTools = mcpManager.getAllAvailableTools(assistant)
+            val mcpTools = mcpManager.getAllAvailableTools(assistant).filter { it.third.modelVisible }
             val invalidNames = mcpTools
                 .map { it.second }
                 .distinct()
