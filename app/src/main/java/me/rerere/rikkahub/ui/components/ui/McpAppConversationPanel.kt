@@ -35,8 +35,11 @@ internal fun McpAppConversationPanel(
     val current = resource ?: return
     val server = manager.getAllAvailableTools(assistant)
         .firstOrNull { it.first == serverId && it.third.name == toolName } ?: return
-    val policy = remember(serverId, current.uri, toolName, invocationId) {
-        McpAppPolicy(serverId, current.uri, setOf(toolName))
+    val appTools = manager.getAllAvailableTools(assistant)
+        .filter { it.first == serverId && it.third.appVisible }
+        .map { it.third.name }.toSet()
+    val policy = remember(serverId, current.uri, toolName, invocationId, appTools) {
+        McpAppPolicy(serverId, current.uri, appTools)
     }
     val initialization = remember {
         buildJsonObject {
