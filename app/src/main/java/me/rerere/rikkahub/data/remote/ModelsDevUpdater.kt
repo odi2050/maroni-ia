@@ -34,11 +34,8 @@ class ModelsDevUpdater(
     private val etagFile = File(dir, "etag")
 
     suspend fun start() = withContext(Dispatchers.IO) {
-        val hasCache = loadLocal()
-        if (System.currentTimeMillis() - etagFile.lastModified() >= REFRESH_INTERVAL.inWholeMilliseconds) {
-            runCatching { refresh(useEtag = hasCache) }
-                .onFailure { Log.w(TAG, "refresh failed", it) }
-        }
+        // Maroni IA: load the bundled or cached catalog without unsolicited network access.
+        loadLocal()
     }
 
     /** 返回是否用上了下载的缓存 */
