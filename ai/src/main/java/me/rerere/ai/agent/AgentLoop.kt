@@ -212,7 +212,7 @@ internal class AgentLoop(
         val definition = findTool(tool.toolName) ?: error("Tool ${tool.toolName} not found")
         val args = runCatching { json.parseToJsonElement(tool.input.ifBlank { "{}" }) }
             .getOrElse { error("Invalid tool arguments JSON for ${tool.toolName}: ${it.message}") }
-        kotlinx.coroutines.withContext(me.rerere.ai.core.ToolInvocationContext(tool.toolCallId)) {
+        kotlinx.coroutines.withContext(me.rerere.ai.core.ToolInvocationContext(tool.toolCallId, checkNotNull(message).id.toString())) {
             definition.execute(args)
         }.ifEmpty { listOf(UIMessagePart.Text(EMPTY_TOOL_OUTPUT)) }
     } catch (e: CancellationException) {
