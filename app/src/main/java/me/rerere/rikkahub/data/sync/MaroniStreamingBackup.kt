@@ -29,7 +29,11 @@ internal object MaroniStreamingBackup {
         val header = magic + salt
         output.write(header)
         primitive(password, salt).newEncryptingStream(output, header).use { encrypted ->
-            write(encrypted)
+            // ZIP owns its wrapper, but only Tink owns finalization of the encrypted stream.
+            write(object : java.io.FilterOutputStream(encrypted) {
+                override fun write(b: ByteArray, off: Int, len: Int) = encrypted.write(b, off, len)
+                override fun close() = flush()
+            })
         }
     }
 
