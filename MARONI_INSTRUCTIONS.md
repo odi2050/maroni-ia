@@ -5,3 +5,6 @@ Conserver AGENTS.md amont et appliquer ces instructions complémentaires. Applic
 Priorités : compilation indépendante, sécurité des clés API et sauvegardes, télémétrie facultative, validation TLS, approbation MCP, permissions minimales, identité et français, fournisseurs OpenAI/Mistral/Albert et auto-hébergés. Ne jamais publier de secrets. Tester et documenter les changements, maintenir PROJECT_STATUS.md et ROADMAP.md. Ne pas diffuser un APK comme sécurisé avant validation.
 
 Ce document est une synthèse provisoire des décisions disponibles et non une transcription exhaustive de la mission initiale.
+
+## Transport HTTP / HTTPS — décision utilisateur
+Les deux protocoles doivent rester disponibles pour les fournisseurs IA, MCP et services auto-hébergés. HTTPS recommandé par défaut ; HTTP autorisé sur choix explicite via URL ou sélecteur. Prévoir un avertissement non bloquant sur les risques de transmission en clair. Ne pas imposer de blocage global HTTP. Conserver la validation TLS et la compatibilité CA privées.
