@@ -14,6 +14,17 @@ class McpAppMetadataTest {
         assertTrue(app.appVisible)
     }
 
+    @Test fun legacyResourceAndExplicitVisibility() {
+        val legacy = parse("""{"ui/resourceUri":"ui://dashboard/main.html"}""")!!
+        assertTrue(legacy.modelVisible)
+        assertTrue(legacy.appVisible)
+
+        val modern = parse("""{"ui":{"resourceUri":"ui://dashboard/new.html","visibility":["app"]},"ui/resourceUri":"ui://dashboard/old.html"}""")!!
+        assertFalse(modern.modelVisible)
+        assertTrue(modern.appVisible)
+        assertEquals("ui://dashboard/new.html", modern.resourceUri)
+    }
+
     @Test fun appOnly() {
         val app = parse("""{"ui":{"resourceUri":"ui://dashboard/main.html","visibility":["app"]}}""")!!
         assertFalse(app.modelVisible)

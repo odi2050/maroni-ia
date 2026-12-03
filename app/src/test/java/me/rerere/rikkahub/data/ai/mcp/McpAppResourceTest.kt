@@ -18,4 +18,16 @@ class McpAppResourceTest {
         assertNull(parse(expected.resourceUri, "text/html"))
         assertNull(parse(expected.resourceUri, McpAppMetadata.MIME_TYPE, ""))
     }
+
+    @Test fun readsOnlyMatchingHtmlResourceFromMixedResponse() {
+        val html = "<html>Dashboard</html>"
+        val blob = java.util.Base64.getEncoder().encodeToString(html.toByteArray())
+        val response = Json.parseToJsonElement(
+            """{"contents":[
+                {"uri":"ui://dashboard/other","mimeType":"text/html;profile=mcp-app","text":"Other"},
+                {"uri":"${expected.resourceUri}","mimeType":"text/html; charset=UTF-8; profile=\"mcp-app\"","blob":"$blob"}
+            ]}"""
+        ) as JsonObject
+        assertEquals(html, McpAppResource.parse(expected.resourceUri, response)?.html)
+    }
 }

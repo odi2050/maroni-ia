@@ -39,6 +39,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.saveable.rememberSaveable
+import me.rerere.rikkahub.ui.context.LocalToaster
+import me.rerere.ui.toast.ToastType
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
@@ -325,6 +330,27 @@ private fun MessagePartsBlock(
     val hapticFeedback = LocalHapticFeedback.current
     val settings = LocalSettings.current
     val partsState by rememberUpdatedState(parts)
+    val toaster = LocalToaster.current
+    val unavailableApp = stringResource(R.string.maroni_mcp_unavailable)
+    var requestedApp by remember(messageId) { mutableStateOf<Pair<String, Int>?>(null) }
+    val manager = if (conversationId != null && assistant != null && role == MessageRole.ASSISTANT) {
+        koinInject<McpManager>()
+    } else null
+    val tools = if (manager != null && assistant != null) manager.getAllAvailableTools(assistant) else emptyList()
+    val openMcpLink: (String) -> Unit = { uri ->
+        val token = parts.asReversed().filterIsInstance<UIMessagePart.Tool>().firstNotNullOfOrNull { tool ->
+            val declared = tools.any { (serverId, _, candidate) ->
+                candidate.appVisible && candidate.appResourceUri == uri &&
+                    McpToolAlias.encode(serverId, candidate.name) == tool.toolName
+            }
+            if (declared && tool.isExecuted) tool.mcpResultToken() else null
+        }
+        if (token.isNullOrEmpty()) {
+            toaster.show(unavailableApp, type = ToastType.Warning)
+        } else {
+            requestedApp = token to ((requestedApp?.second ?: 0) + 1)
+        }
+    }
 
     val handleClickCitation: (String) -> Unit = remember {
         handler@{ citationId ->
@@ -413,40 +439,50 @@ private fun MessagePartsBlock(
                         }
                     }
                 }
-                if (conversationId != null && assistant != null && role == MessageRole.ASSISTANT) {
-                    val manager = koinInject<McpManager>()
-                    val tools = manager.getAllAvailableTools(assistant)
+                if (manager != null && conversationId != null && assistant != null) {
                     block.steps.filterIsInstance<ThinkingStep.ToolStep>().forEach { step ->
                         val tool = step.tool
                         if (!tool.isExecuted || tool.approvalState is me.rerere.ai.ui.ToolApprovalState.Denied) {
                             return@forEach
                         }
-                        val token = tool.output.filterIsInstance<UIMessagePart.Text>().mapNotNull { part ->
-                            (part.metadata?.get("maroniAppResult") as? kotlinx.serialization.json.JsonPrimitive)?.content
-                        }.singleOrNull() ?: return@forEach
+                        val token = tool.mcpResultToken() ?: return@forEach
                         val match = tools.singleOrNull { (id, _, candidate) ->
                             candidate.appVisible && candidate.appResourceUri != null &&
                                 McpToolAlias.encode(id, candidate.name) == tool.toolName
-                        } ?: return@forEach
+                        }
+                        if (match == null) {
+                            Text(stringResource(R.string.maroni_mcp_unavailable))
+                            return@forEach
+                        }
                         val owner = McpAppResultOwner(
                             conversationId, assistant.id, messageId, tool.toolCallId, match.first, match.third.name,
+                            requireNotNull(match.third.appResourceUri),
                         )
-                        if (manager.getAppResult(token, owner) == null) return@forEach
                         key(owner, token) {
-                            var appOpen by remember { mutableStateOf(false) }
-                            androidx.compose.material3.TextButton(onClick = { appOpen = !appOpen }) {
-                                Text(stringResource(if (appOpen) R.string.maroni_mcp_close else R.string.maroni_mcp_open))
+                            var appOpen by rememberSaveable { mutableStateOf(true) }
+                            val bringIntoView = remember { BringIntoViewRequester() }
+                            val linkRequest = requestedApp?.takeIf { it.first == token }
+                            LaunchedEffect(linkRequest) {
+                                if (linkRequest != null) {
+                                    appOpen = true
+                                    bringIntoView.bringIntoView()
+                                }
                             }
-                            if (appOpen) McpAppConversationPanel(
-                                manager = manager,
-                                assistant = assistant,
-                                owner = owner,
-                                token = token,
-                                input = kotlinx.serialization.json.buildJsonObject {
-                                    put("arguments", tool.inputAsJson())
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                            Column(Modifier.fillMaxWidth().bringIntoViewRequester(bringIntoView)) {
+                                androidx.compose.material3.TextButton(onClick = { appOpen = !appOpen }) {
+                                    Text(stringResource(if (appOpen) R.string.maroni_mcp_close else R.string.maroni_mcp_open))
+                                }
+                                if (appOpen) McpAppConversationPanel(
+                                    manager = manager,
+                                    assistant = assistant,
+                                    owner = owner,
+                                    token = token,
+                                    input = kotlinx.serialization.json.buildJsonObject {
+                                        put("arguments", tool.inputAsJson())
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                         }
                     }
                 }
@@ -510,6 +546,7 @@ private fun MessagePartsBlock(
                                                         content = paragraph,
                                                         streaming = streamingText && index == paragraphs.lastIndex,
                                                         onClickCitation = handleClickCitation,
+                                                        onOpenMcpApp = if (role == MessageRole.ASSISTANT) openMcpLink else null,
                                                     )
                                                 }
                                             }
@@ -524,6 +561,7 @@ private fun MessagePartsBlock(
                                         ),
                                         streaming = streamingText,
                                         onClickCitation = handleClickCitation,
+                                        onOpenMcpApp = if (role == MessageRole.ASSISTANT) openMcpLink else null,
                                         modifier = Modifier
                                             .animateContentSize()
                                     )
@@ -735,3 +773,9 @@ private fun ChatMessageCitations(annotations: List<UIMessageAnnotation>) {
         }
     }
 }
+
+
+private fun UIMessagePart.Tool.mcpResultToken(): String? =
+    output.filterIsInstance<UIMessagePart.Text>().mapNotNull { part ->
+        (part.metadata?.get("maroniAppResult") as? kotlinx.serialization.json.JsonPrimitive)?.content
+    }.singleOrNull()

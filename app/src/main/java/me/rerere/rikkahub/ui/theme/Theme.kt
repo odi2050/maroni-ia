@@ -41,7 +41,7 @@ enum class ColorMode {
 }
 
 @Composable
-fun RikkahubTheme(
+fun MaroniTheme(
     colorMode: ColorMode = rememberCurrentColorMode(),
     content: @Composable () -> Unit
 ) {

@@ -74,18 +74,21 @@ val DEFAULT_PROVIDERS = listOf(
         enabled = true,
         builtIn = true,
         description = {
+            val aihubmixText = stringResource(R.string.provider_intro_aihubmix)
+            val topUpText = stringResource(R.string.provider_intro_top_up)
+            val websiteText = stringResource(R.string.provider_intro_website)
             Text(
                 text = buildAnnotatedString {
-                    append("提供 OpenAI、Claude、Google Gemini 等主流模型的高并发和稳定服务")
+                    append(aihubmixText)
                     appendLine()
-                    append("官网：")
+                    append(websiteText + " ")
                     withLink(LinkAnnotation.Url("https://aihubmix.com")) {
                         withStyle(SpanStyle(MaterialTheme.colorScheme.primary)) {
                             append("https://aihubmix.com")
                         }
                     }
                     appendLine()
-                    append("充值: ")
+                    append(topUpText + " ")
                     withLink(LinkAnnotation.Url("https://console.aihubmix.com/topup")) {
                         withStyle(SpanStyle(MaterialTheme.colorScheme.primary)) {
                             append("https://console.aihubmix.com/topup")
@@ -96,7 +99,7 @@ val DEFAULT_PROVIDERS = listOf(
         },
         shortDescription = {
             Text(
-                text = "支持gpt, claude, gemini等200+模型"
+                text = stringResource(R.string.provider_intro_aihubmix_short)
             )
         },
     ),
@@ -108,27 +111,26 @@ val DEFAULT_PROVIDERS = listOf(
         enabled = true,
         builtIn = true,
         description = {
+            val apimartText = stringResource(R.string.provider_intro_apimart)
+            val registerText = stringResource(R.string.provider_intro_register)
             Text(
                 text = buildAnnotatedString {
-                    append(
-                        "APIMart 是专注 AI 图片/视频生成的低价 API 平台，GPT-Image-2 低至 $0.006/张，1 美元可出图 160+ 张。图片、视频一套异步 API 通吃，提交任务拿 ID、回调取结果，跑批万张不超时、换模型不改代码。按量付费、无月费。"
-                    )
-                    appendLine()
+                    appendLine(apimartText)
                     withLink(LinkAnnotation.Url("https://apimart.ai")) {
                         withStyle(SpanStyle(MaterialTheme.colorScheme.primary)) {
-                            append("通过此注册链接注册即可开用")
+                            append(registerText)
                         }
                     }
                 }
             )
         },
         shortDescription = {
-            Text("AI 图片/视频生成，GPT-Image-2 低至 $0.006/张")
+            Text(stringResource(R.string.provider_intro_apimart_short))
         },
     ),
     ProviderSetting.OpenAI(
         id = Uuid.parse("56a94d29-c88b-41c5-8e09-38a7612d6cf8"),
-        name = "硅基流动",
+        name = "SiliconFlow",
         baseUrl = "https://api.siliconflow.cn/v1",
         apiKey = "",
         builtIn = true,
@@ -155,7 +157,7 @@ val DEFAULT_PROVIDERS = listOf(
     ),
     ProviderSetting.OpenAI(
         id = Uuid.parse("d6c4d8c6-3f62-4ca9-a6f3-7ade6b15ecc3"),
-        name = "月之暗面",
+        name = "Moonshot AI",
         baseUrl = "https://api.moonshot.cn/v1",
         apiKey = "",
         enabled = true,
@@ -193,7 +195,7 @@ val DEFAULT_PROVIDERS = listOf(
     ),
     ProviderSetting.OpenAI(
         id = Uuid.parse("f76cae46-069a-4334-ab8e-224e4979e58c"),
-        name = "阿里云百炼",
+        name = "Alibaba Cloud Model Studio",
         baseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1",
         apiKey = "",
         enabled = true,
@@ -201,7 +203,7 @@ val DEFAULT_PROVIDERS = listOf(
     ),
     ProviderSetting.OpenAI(
         id = Uuid.parse("3dfd6f9b-f9d9-417f-80c1-ff8d77184191"),
-        name = "火山引擎",
+        name = "Volcano Engine",
         baseUrl = "https://ark.cn-beijing.volces.com/api/v3",
         apiKey = "",
         enabled = true,
@@ -209,7 +211,7 @@ val DEFAULT_PROVIDERS = listOf(
     ),
     ProviderSetting.OpenAI(
         id = Uuid.parse("3bc40dc1-b11a-46fa-863b-6306971223be"),
-        name = "智谱AI开放平台",
+        name = "Zhipu AI",
         baseUrl = "https://open.bigmodel.cn/api/paas/v4",
         apiKey = "",
         enabled = true,
@@ -217,7 +219,7 @@ val DEFAULT_PROVIDERS = listOf(
     ),
     ProviderSetting.OpenAI(
         id = Uuid.parse("f4f8870e-82d3-495b-9b64-d58e508b3b2c"),
-        name = "阶跃星辰",
+        name = "StepFun",
         baseUrl = "https://api.stepfun.com/v1",
         apiKey = "",
         enabled = true,
@@ -231,9 +233,10 @@ val DEFAULT_PROVIDERS = listOf(
         enabled = true,
         builtIn = true,
         description = {
+            val serviceText = stringResource(R.string.provider_intro_302)
             Text(
                 text = buildAnnotatedString {
-                    append("企业级AI服务, 官网：")
+                    append(serviceText + " ")
                     withLink(LinkAnnotation.Url("https://302.ai/")) {
                         withStyle(SpanStyle(MaterialTheme.colorScheme.primary)) {
                             append("https://302.ai/")
@@ -245,7 +248,7 @@ val DEFAULT_PROVIDERS = listOf(
     ),
     ProviderSetting.OpenAI(
         id = Uuid.parse("ef5d149b-8e34-404b-818c-6ec242e5c3c5"),
-        name = "腾讯Hunyuan",
+        name = "Tencent Hunyuan",
         baseUrl = "https://tokenhub.tencentmaas.com/v1",
         apiKey = "",
         enabled = true,
@@ -262,18 +265,18 @@ val DEFAULT_PROVIDERS = listOf(
     ),
     ProviderSetting.OpenAI(
         id = Uuid.parse("aecf04fd-cb5c-4582-aed2-e8bf393923fd"),
-        name = "随想AI网关",
+        name = "Suixiang AI Gateway",
         baseUrl = "https://sui-xiang.com/v1",
         apiKey = "",
         enabled = true,
         builtIn = true,
         description = {
+            val suixiangText = stringResource(R.string.provider_intro_suixiang)
+            val websiteText = stringResource(R.string.provider_intro_website)
             Text(
                 text = buildAnnotatedString {
-                    append(
-                        "可靠高效的 API 中继服务，提供 Claude、Codex、Gemini 等中继服务。注重隐私·无数据倒卖·无模型掺水，充值额度 1:1，按量付费。多线路冗余、跨区域容灾、自动故障切换，长链路 SSE 不中断。\n"
-                    )
-                    append("官网：")
+                    appendLine(suixiangText)
+                    append(websiteText + " ")
                     withLink(LinkAnnotation.Url("https://sui-xiang.com")) {
                         withStyle(SpanStyle(MaterialTheme.colorScheme.primary)) {
                             append("https://sui-xiang.com")
@@ -284,7 +287,7 @@ val DEFAULT_PROVIDERS = listOf(
         },
         shortDescription = {
             Text(
-                text = "Claude、Codex、Gemini 等中继服务，1:1 充值"
+                text = stringResource(R.string.provider_intro_suixiang_short)
             )
         },
     ),
@@ -296,21 +299,21 @@ val DEFAULT_PROVIDERS = listOf(
         enabled = true,
         builtIn = true,
         description = {
+            val imageWorkspaceText = stringResource(R.string.provider_intro_image_workspace)
+            val marucodeText = stringResource(R.string.provider_intro_marucode)
+            val registerText = stringResource(R.string.provider_intro_register)
             Text(
                 text = buildAnnotatedString {
-                    append(
-                        "MaruCode 是一家偶尔做做慈善的小破站 API，自营号池，主要提供 Codex、Claude Code、GPT Image 等主流模型，支持 Websocket 协议，明码标价(Codex 0.25x, CC 1.5x)，透明汇率(1:1)。"
-                    )
-                    appendLine()
+                    appendLine(marucodeText)
                     withLink(LinkAnnotation.Url("https://api.muteki.site/register")) {
                         withStyle(SpanStyle(MaterialTheme.colorScheme.primary)) {
-                            append("新用户注册送 2 刀")
+                            append(registerText)
                         }
                     }
                     appendLine()
                     withLink(LinkAnnotation.Url("https://images-2.muteki.site")) {
                         withStyle(SpanStyle(MaterialTheme.colorScheme.primary)) {
-                            append("生图工作台🖼️")
+                            append(imageWorkspaceText)
                         }
                     }
                 }
@@ -326,11 +329,13 @@ val DEFAULT_PROVIDERS = listOf(
         enabled = true,
         builtIn = true,
         description = {
+            val roleplayText = stringResource(R.string.provider_intro_roleplay)
+            val websiteText = stringResource(R.string.provider_intro_website)
             Text(
                 text = buildAnnotatedString {
-                    append("主要为 RP 玩家服务的站点")
+                    append(roleplayText)
                     appendLine()
-                    append("官网：")
+                    append(websiteText + " ")
                     withLink(LinkAnnotation.Url("https://sta1n.ai")) {
                         withStyle(SpanStyle(MaterialTheme.colorScheme.primary)) {
                             append("https://sta1n.ai")
@@ -340,7 +345,7 @@ val DEFAULT_PROVIDERS = listOf(
             )
         },
         shortDescription = {
-            Text("主要为 RP 玩家服务的站点")
+            Text(stringResource(R.string.provider_intro_roleplay))
         },
     ),
     ProviderSetting.Claude(

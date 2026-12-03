@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.net.toUri
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import me.rerere.rikkahub.R
@@ -30,6 +33,7 @@ internal fun McpAppPanel(
     var height by remember(resource) { mutableIntStateOf(320) }
     var fullscreen by remember(resource) { mutableStateOf(false) }
     val currentCall by rememberUpdatedState(callTool)
+    val context = LocalContext.current
     val modeInitialization = remember(initializationResult, fullscreen) {
         JsonObject(initializationResult + ("hostContext" to buildJsonObject {
             (initializationResult["hostContext"] as? JsonObject)?.forEach { (key, value) -> put(key, value) }
@@ -49,6 +53,7 @@ internal fun McpAppPanel(
                 resource, modeInitialization,
                 callTool = { name, args -> currentCall(name, args) },
                 onSize = { height = it },
+                openLink = { url -> CustomTabsIntent.Builder().build().launchUrl(context, url.toUri()) },
                 onDisplayMode = { mode ->
                     // Display changes are controlled by the native user interface.
                     if (fullscreen) "fullscreen" else "inline"

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="sketch_dialog_undo">Annuler</string>
+  <string name="sketch_dialog_redo">Rétablir</string>
+  <string name="sketch_dialog_clear">Effacer</string>
+  <string name="sketch_dialog_eraser">Gomme</string>
+  <string name="sketch_dialog_discard_title">Supprimer le croquis ?</string>
+  <string name="sketch_dialog_discard_message">Votre dessin sera perdu.</string>
+  <string name="sketch_dialog_custom_color">Couleur personnalisée</string>
+  <string name="sketch_dialog_paper">Zone de dessin</string>
+  <string name="sketch_dialog_paper_auto">Adapter à l’écran</string>
+  <string name="sketch_dialog_choose_image">Choisir une image</string>
+  <string name="sketch_dialog_remove_image">Retirer l’image</string>
+  <string name="sketch_dialog_image_load_failed">Impossible de charger l’image</string>
+  <string name="sketch_dialog_brush_pen">Stylo</string>
+  <string name="sketch_dialog_brush_marker">Feutre</string>
+  <string name="sketch_dialog_brush_highlighter">Surligneur</string>
+  <string name="sketch_dialog_brush_dashed">Pointillés</string>
+  <string name="sketch_dialog_brush_calligraphy">Pinceau calligraphique</string>
+  <string name="sketch_dialog_brush_flat">Plume plate</string>
+  <string name="sketch_dialog_text">Texte</string>
+  <string name="sketch_dialog_select">Sélectionner</string>
+  <string name="chart_mode_chart">Graphique</string>
+  <string name="chart_mode_table">Tableau</string>
+  <string name="chart_series">Série</string>
+  <string name="chart_series_name">Série %1$d</string>
+  <string name="image_crop_rotate">Pivoter</string>
+  <string name="image_crop_reset">Réinitialiser</string>
+  <string name="image_crop_free">Format libre</string>
+  <string name="image_crop_original">Format d’origine</string>
+  <string name="image_crop_load_failed">Impossible de charger l’image</string>
+  <string name="image_crop_failed">Impossible de recadrer l’image</string>
+</resources>

@@ -141,7 +141,8 @@ fun MarkdownBlock(
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
     streaming: Boolean = false,
-    onClickCitation: (String) -> Unit = {}
+    onClickCitation: (String) -> Unit = {},
+    onOpenMcpApp: ((String) -> Unit)? = null,
 ) {
     val enableLatexRendering = LocalSettings.current.displaySetting.enableLatexRendering
     val enableQuoteHighlight = LocalSettings.current.displaySetting.enableQuoteHighlight
@@ -162,6 +163,7 @@ fun MarkdownBlock(
     }
 
     val currentOnClickCitation by rememberUpdatedState(onClickCitation)
+    val currentOnOpenMcpApp by rememberUpdatedState(onOpenMcpApp)
     val components = remember(enableLatexRendering) {
         MarkdownComponents(
             codeBlock = { block ->
@@ -195,7 +197,18 @@ fun MarkdownBlock(
             } else {
                 null
             },
-            inlineLink = { link -> citationWidget(link) { currentOnClickCitation(it) } },
+            inlineLink = { link ->
+                if (link.destination.startsWith("ui://")) {
+                    ComposableInline(align = InlineAlign.Center) {
+                        val open = currentOnOpenMcpApp
+                        Box(Modifier.clickable(enabled = open != null) { open?.invoke(link.destination) }) {
+                            Text(link.children.plainText(), color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                } else {
+                    citationWidget(link) { currentOnClickCitation(it) }
+                }
+            },
             inlineCodePrefix = { code -> parseColorCode(code)?.let(::ColorSwatch) },
             textDecorations = { text ->
                 TEXT_COLOR.findAll(text).mapNotNull { match ->

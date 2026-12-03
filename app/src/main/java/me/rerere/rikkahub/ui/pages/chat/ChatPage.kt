@@ -311,6 +311,7 @@ private fun ChatPageContent(
     val chatScrollAnchor = remember(setting.displaySetting.chatScrollMode) {
         ChatScrollAnchorState(followReply = setting.displaySetting.chatScrollMode == ChatScrollMode.FOLLOW_REPLY)
     }
+    val selectModelMessage = stringResource(R.string.chat_page_voice_select_model)
     val listScrolledUnderTopBar by remember(chatListState, previewListState) {
         derivedStateOf {
             if (previewMode) previewListState.canScrollBackward else chatListState.canScrollBackward
@@ -394,7 +395,7 @@ private fun ChatPageContent(
                     },
                     onSendClick = {
                         if (currentChatModel == null) {
-                            toaster.show("请先选择模型", type = ToastType.Error)
+                            toaster.show(selectModelMessage, type = ToastType.Error)
                             return@ChatInput
                         }
                         if (inputState.isEditing()) {
@@ -642,7 +643,7 @@ private fun TopBar(
                             scope.launch { drawerState.open() }
                         }
                     ) {
-                        Icon(HugeIcons.Menu03, "Messages")
+                        Icon(HugeIcons.Menu03, stringResource(R.string.chat_page_conversations))
                     }
                 }
             }
@@ -693,7 +694,7 @@ private fun TopBar(
                         onNewChat()
                     }
                 ) {
-                    Icon(HugeIcons.MessageAdd01, "New Message")
+                    Icon(HugeIcons.MessageAdd01, stringResource(R.string.chat_page_new_chat))
                 }
                 ChatPageMenu(
                     enabled = conversation.messageNodes.isNotEmpty(),

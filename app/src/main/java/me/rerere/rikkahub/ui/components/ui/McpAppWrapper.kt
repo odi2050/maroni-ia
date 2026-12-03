@@ -4,7 +4,7 @@ import android.util.Base64
 
 internal object McpAppWrapper {
     fun html(appHtml: String): String {
-        val csp = """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">"""
+        val csp = """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">"""
         val encoded = Base64.encodeToString(
             (csp + appHtml).toByteArray(Charsets.UTF_8), Base64.NO_WRAP
         )

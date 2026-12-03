@@ -29,7 +29,7 @@ import me.rerere.rikkahub.data.db.AppDatabaseFactory
 import me.rerere.rikkahub.data.db.fts.MessageFtsManager
 import me.rerere.rikkahub.data.remote.ModelsDevUpdater
 import me.rerere.rikkahub.data.remote.RemoteFileStore
-import me.rerere.rikkahub.data.remote.RikkaHubAPI
+import me.rerere.rikkahub.data.remote.MaroniApi
 import me.rerere.rikkahub.data.remote.SettingsProxyAuthenticator
 import me.rerere.rikkahub.data.remote.SettingsProxySelector
 import me.rerere.rikkahub.data.remote.SettingsSocks5Authenticator
@@ -295,5 +295,5 @@ val dataSourceModule = module {
         MediaGenerationManager(client = get())
     }
 
-    single<RikkaHubAPI> { object : RikkaHubAPI {} }
+    single<MaroniApi> { object : MaroniApi {} }
 }

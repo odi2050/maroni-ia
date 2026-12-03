@@ -9,6 +9,7 @@ internal fun mcpAppHostHandlers(
     callTool: suspend (String, JsonObject) -> JsonElement,
     onSize: (Int) -> Unit,
     onDisplayMode: (String) -> String,
+    openLink: (String) -> Unit = {},
 ): Map<String, suspend (JsonObject) -> JsonElement> = mapOf(
     "ui/initialize" to { _ -> initializationResult },
     "ui/notifications/initialized" to { _ -> JsonObject(emptyMap()) },
@@ -21,6 +22,10 @@ internal fun mcpAppHostHandlers(
         val mode = (params["mode"] as? JsonPrimitive)?.contentOrNull
         require(mode == "inline" || mode == "fullscreen")
         buildJsonObject { put("mode", onDisplayMode(mode)) }
+    },
+    "ui/open-link" to { params ->
+        openLink(requireNotNull(McpAppRpc.externalLink(params)))
+        JsonObject(emptyMap())
     },
     "tools/call" to { params ->
         val name = (params["name"] as? JsonPrimitive)?.contentOrNull

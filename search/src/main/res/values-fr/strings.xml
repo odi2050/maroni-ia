@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="bing_desc">La recherche Bing repose sur un robot d’exploration et peut être instable.</string>
+  <string name="click_to_get_api_key">Obtenir une clé API</string>
+  <string name="searxng_desc_1">Activez le format JSON dans settings.yml :</string>
+  <string name="searxng_desc_2">search:\n  formats:\n    - html\n    - json</string>
+  <string name="custom_js_desc">Fournisseur de recherche personnalisé avec QuickJS. Implémentez search(query, resultSize) et éventuellement scrape(urls). Utilisez fetch(url, options?) pour les requêtes HTTP.</string>
+</resources>

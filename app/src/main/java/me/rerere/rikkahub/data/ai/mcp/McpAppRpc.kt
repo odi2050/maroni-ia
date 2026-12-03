@@ -32,6 +32,16 @@ internal object McpAppRpc {
         return Request(id, method, params)
     }
 
+    fun externalLink(params: JsonObject): String? {
+        val url = (params["url"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        if (url.length > 4096) return null
+        val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return null
+        return url.takeIf {
+            (uri.scheme.equals("https", ignoreCase = true) || uri.scheme.equals("http", ignoreCase = true)) &&
+                !uri.host.isNullOrBlank() && uri.userInfo == null
+        }
+    }
+
     fun error(id: JsonPrimitive, code: Int, message: String): JsonObject = buildJsonObject {
         put("jsonrpc", "2.0")
         put("id", id)

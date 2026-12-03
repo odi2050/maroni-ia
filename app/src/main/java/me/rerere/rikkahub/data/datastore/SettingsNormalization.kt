@@ -6,6 +6,7 @@ internal fun Settings.normalized(): Settings =
 
 // 补齐缺失的内置提供商/助手/TTS，内置提供商和推荐提供商的描述信息始终以代码里的为准
 internal fun Settings.withBuiltInDefaults(): Settings {
+    val previousProviderNames = setOf("硅基流动", "月之暗面", "阿里云百炼", "火山引擎", "智谱AI开放平台", "阶跃星辰", "腾讯Hunyuan", "随想AI网关")
     var providers = this.providers.ifEmpty { DEFAULT_PROVIDERS }.toMutableList()
     DEFAULT_PROVIDERS.forEach { defaultProvider ->
         if (providers.none { it.id == defaultProvider.id }) {
@@ -17,6 +18,7 @@ internal fun Settings.withBuiltInDefaults(): Settings {
         val recommendedProvider = RECOMMENDED_PROVIDERS.find { it.id == provider.id }
         when {
             defaultProvider != null -> provider.copyProvider(
+                name = if (provider.name in previousProviderNames) defaultProvider.name else provider.name,
                 builtIn = defaultProvider.builtIn,
                 description = defaultProvider.description,
                 shortDescription = defaultProvider.shortDescription,

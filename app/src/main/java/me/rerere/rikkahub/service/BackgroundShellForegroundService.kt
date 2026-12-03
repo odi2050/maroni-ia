@@ -134,7 +134,7 @@ class BackgroundShellForegroundService : Service() {
 
     private fun buildNotification() =
         NotificationCompat.Builder(this, CHAT_LIVE_UPDATE_NOTIFICATION_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_rikkahub)
+            .setSmallIcon(R.drawable.ic_stat_maroni)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(getString(R.string.notification_background_shell_running, activeTasks.size))
             .setContentIntent(getConversationPendingIntent(activeTasks.values.last()))

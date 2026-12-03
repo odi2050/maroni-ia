@@ -17,4 +17,10 @@ class McpAppPolicyTest {
         assertEquals(McpAppPolicy.Decision.ALLOW, evaluate("resources/read", """{"uri":"ui://dashboard/main"}"""))
         assertEquals(McpAppPolicy.Decision.DENY, evaluate("resources/read", """{"uri":"file:///secret"}"""))
     }
+
+    @Test fun onlyWebLinksCanBeConfirmed() {
+        assertEquals(McpAppPolicy.Decision.REQUIRE_CONFIRMATION, evaluate("ui/open-link", """{"url":"https://example.com/report"}"""))
+        assertEquals(McpAppPolicy.Decision.DENY, evaluate("ui/open-link", """{"url":"file:///secret"}"""))
+        assertEquals(McpAppPolicy.Decision.DENY, evaluate("ui/open-link", """{"url":"https://user@example.com/report"}"""))
+    }
 }

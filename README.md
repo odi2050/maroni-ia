@@ -31,6 +31,12 @@ La branche `develop` contient Maroni IA et `master` conserve la référence amon
 - 🌐 Custom HTTP request headers and request bodies
 - 💌 Silly Tavern character card import
 
+## Langue et résultats MCP
+
+Dans **Réglages → Général → Langue de l’application**, choisissez le français, une autre langue disponible ou la langue de l’appareil.
+
+Lorsqu’un outil MCP déclare une interface, son résultat interactif s’affiche sous l’appel dans la conversation. Vous pouvez le réduire, l’ouvrir en plein écran ou y revenir avec un lien `ui://` de la réponse. Les actions de l’interface qui appellent un autre outil ou ouvrent un lien web demandent une autorisation. Après un redémarrage ou l’expiration d’un résultat interactif, relancez l’outil pour rouvrir l’interface. Le résultat textuel enregistré reste accessible dans l’historique.
+
 ## Documentation technique
 
 This project is developed using [Android Studio](https://developer.android.com/studio).

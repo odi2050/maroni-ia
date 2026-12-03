@@ -15,8 +15,12 @@ internal data class McpAppMetadata(
         const val MIME_TYPE = "text/html;profile=mcp-app"
         const val EXTENSION = "io.modelcontextprotocol/ui"
 
+        private const val LEGACY_RESOURCE_URI = "ui/resourceUri"
+
         fun parseVisibility(meta: JsonObject?): Set<String>? {
-            if (meta?.containsKey("ui") != true) return setOf("model")
+            if (meta?.containsKey("ui") != true) {
+                return if (meta?.containsKey(LEGACY_RESOURCE_URI) == true) setOf("model", "app") else setOf("model")
+            }
             val ui = meta["ui"] as? JsonObject ?: return null
             val rawVisibility = ui["visibility"]
             val visibility = if (rawVisibility == null) setOf("model", "app") else {
@@ -31,8 +35,9 @@ internal data class McpAppMetadata(
         }
 
         fun parse(meta: JsonObject?): McpAppMetadata? {
-            val ui = meta?.get("ui") as? JsonObject ?: return null
-            val uri = (ui["resourceUri"] as? JsonPrimitive)
+            val ui = meta?.get("ui") as? JsonObject
+            val declaredUri = ui?.get("resourceUri") ?: meta?.get(LEGACY_RESOURCE_URI)
+            val uri = (declaredUri as? JsonPrimitive)
                 ?.takeIf { it.isString }?.contentOrNull ?: return null
             if (!uri.startsWith("ui://") || uri.length > 2048 ||
                 uri.length <= 5 || uri.any { it.isWhitespace() || it.isISOControl() }) return null

@@ -13,7 +13,14 @@ internal object McpAppBridge {
     const val ORIGIN = "https://maroni-app.invalid"
     const val NAME = "maroniHost"
 
-    fun install(view: WebView, scope: CoroutineScope, dispatcher: McpAppDispatcher, input: JsonObject, result: JsonObject): Boolean {
+    fun install(
+        view: WebView,
+        scope: CoroutineScope,
+        dispatcher: McpAppDispatcher,
+        input: JsonObject,
+        result: JsonObject,
+        onReady: () -> Unit,
+    ): Boolean {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return false
         WebViewCompat.addWebMessageListener(view, NAME, setOf(ORIGIN)) {
             _, message, sourceOrigin, isMainFrame, reply ->
@@ -22,7 +29,9 @@ internal object McpAppBridge {
                 if (raw != null && raw.length <= 256 * 1024) {
                     scope.launch {
                         dispatcher.dispatch(raw)?.let { reply.postMessage(it.toString()) }
-                        dispatcher.initialNotifications(input, result).forEach { reply.postMessage(it.toString()) }
+                        val initial = dispatcher.initialNotifications(input, result)
+                initial.forEach { reply.postMessage(it.toString()) }
+                if (initial.isNotEmpty()) onReady()
                     }
                 }
             }

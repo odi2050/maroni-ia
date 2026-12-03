@@ -59,7 +59,7 @@ import kotlinx.coroutines.flow.flowOf
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.theme.ColorMode
-import me.rerere.rikkahub.ui.theme.RikkahubTheme
+import me.rerere.rikkahub.ui.theme.MaroniTheme
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import org.koin.core.parameter.parametersOf
@@ -84,7 +84,7 @@ fun WorkspaceTerminalPage(id: String) {
         workspace?.let(sessionManager::ensureSession)
     }
 
-    RikkahubTheme(colorMode = ColorMode.DARK) {
+    MaroniTheme(colorMode = ColorMode.DARK) {
         Scaffold { innerPadding ->
             WorkspaceTerminalContent(
                 root = root,

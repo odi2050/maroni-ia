@@ -25,7 +25,8 @@ internal class McpAppPolicy(
         }
         "resources/read" -> if (request.params.string("uri") == resourceUri)
             Decision.ALLOW else Decision.DENY
-        "ui/message", "ui/open-link" -> Decision.REQUIRE_CONFIRMATION
+        "ui/open-link" -> if (McpAppRpc.externalLink(request.params) != null)
+            Decision.REQUIRE_CONFIRMATION else Decision.DENY
         else -> Decision.DENY
     }
 

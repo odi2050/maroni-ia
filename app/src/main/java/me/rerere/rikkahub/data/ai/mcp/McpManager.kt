@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import me.rerere.ai.core.ToolInvocationContext
 import kotlin.coroutines.coroutineContext
@@ -138,8 +140,7 @@ class McpManager(
                 server.commonOptions.tools.any { it.name == toolName && it.enable && it.modelVisible }
         }
         if (!allowed) return listOf(UIMessagePart.Text("MCP tool is not permitted for model execution"))
-        val appClient = sessionRegistry.currentAppClient(serverId)
-        val result = try {
+        val (result, appClient) = try {
             sessionRegistry.callTool(serverId, toolName, args)
         } catch (e: CancellationException) {
             throw e
@@ -161,18 +162,20 @@ class McpManager(
         } else parts
         val invocation = coroutineContext[ToolInvocationContext]
         val messageId = invocation?.messageId?.let { Uuid.parseOrNull(it) }
-        val appAllowed = settingsStore.settingsFlow.value.mcpServers.any { server ->
-            server.id == serverId && server.commonOptions.enable && server.commonOptions.tools.any {
-                it.name == toolName && it.enable && it.appVisible && it.appResourceUri != null
-            }
-        }
-        val token = if (appAllowed && messageId != null && invocation != null && nativeResult != null &&
-            appClient != null && appClient === sessionRegistry.currentAppClient(serverId)) {
-            val owner = McpAppResultOwner(conversationId, assistantId, messageId, invocation.invocationId, serverId, toolName)
+        val resourceUri = settingsStore.settingsFlow.value.mcpServers
+            .singleOrNull { it.id == serverId && it.commonOptions.enable }
+            ?.commonOptions?.tools?.singleOrNull { it.name == toolName && it.enable && it.appVisible }
+            ?.appResourceUri ?: return output
+        if (messageId == null || invocation == null) return output
+        val token = if (nativeResult != null && appClient === sessionRegistry.currentAppClient(serverId)) {
+            val owner = McpAppResultOwner(
+                conversationId, assistantId, messageId, invocation.invocationId, serverId, toolName, resourceUri,
+            )
             appResults.put(owner, appClient, nativeResult)
         } else null
-        if (token == null) return output
-        val marker = UIMessagePart.Text("", JsonObject(mapOf("maroniAppResult" to kotlinx.serialization.json.JsonPrimitive(token))))
+        val marker = UIMessagePart.Text("", buildJsonObject {
+            put("maroniAppResult", JsonPrimitive(token.orEmpty()))
+        })
         return output + marker
     }
 
@@ -180,7 +183,9 @@ class McpManager(
         val client = sessionRegistry.currentAppClient(owner.serverId) ?: return null
         appResults.get(token, owner, client) ?: return null
         val resource = sessionRegistry.readAppResource(owner.serverId, owner.toolName, client) ?: return null
-        return resource.takeIf { client === sessionRegistry.currentAppClient(owner.serverId) }
+        return resource.takeIf {
+            it.uri == owner.resourceUri && client === sessionRegistry.currentAppClient(owner.serverId)
+        }
     }
 
     /** The caller obtains explicit user confirmation before invoking this method. */
@@ -196,10 +201,10 @@ class McpManager(
         checkNotNull(appResults.get(token, owner, client))
         val tools = getAllAvailableTools(assistant)
         require(tools.any { it.first == owner.serverId && it.third.name == owner.toolName &&
-            it.third.appVisible && it.third.appResourceUri != null })
+            it.third.appVisible && it.third.appResourceUri == owner.resourceUri })
         require(tools.any { it.first == owner.serverId && it.third.name == toolName && it.third.appVisible })
         val result = sessionRegistry.callTool(owner.serverId, toolName, args, expectedAppClient = client)
-        return Json.encodeToJsonElement(result) as JsonObject
+        return Json.encodeToJsonElement(result.first) as JsonObject
     }
 
     suspend fun addClient(config: McpServerConfig) = sessionRegistry.addClient(config)

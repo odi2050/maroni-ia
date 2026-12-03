@@ -152,12 +152,12 @@ internal class McpSessionRegistry(
         }
     }
 
-    suspend fun callTool(
+    internal suspend fun callTool(
         serverId: Uuid,
         toolName: String,
         args: JsonObject,
         expectedAppClient: Client? = null,
-    ): CallToolResult {
+    ): Pair<CallToolResult, Client> {
         val allowed = settingsStore.settingsFlow.value.mcpServers.any { server ->
             server.id == serverId && server.commonOptions.enable &&
                 server.commonOptions.tools.any {
@@ -186,7 +186,7 @@ internal class McpSessionRegistry(
                     params = CallToolRequestParams(name = toolName, arguments = args),
                 ),
                 options = RequestOptions(timeout = 120.seconds),
-            )
+            ) to sdkClient
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

@@ -11,6 +11,7 @@ internal data class McpAppResultOwner(
     val invocationId: String,
     val serverId: Uuid,
     val toolName: String,
+    val resourceUri: String,
 )
 
 /** Private in-memory payloads; only opaque random handles enter message metadata. */

@@ -17,7 +17,7 @@ import com.petterp.floatingx.core.FxControl
 import com.petterp.floatingx.core.FxState
 import com.petterp.floatingx.core.animation.FxAnimations
 import com.petterp.floatingx.core.layout.FxGravity
-import me.rerere.rikkahub.ui.theme.RikkahubTheme
+import me.rerere.rikkahub.ui.theme.MaroniTheme
 
 @Composable
 fun FloatingWindow(
@@ -39,7 +39,7 @@ fun FloatingWindow(
             anchor(FxGravity.BOTTOM_START, dx = 20f, dy = 20f)
             animation(FxAnimations.fade())
             compose {
-                RikkahubTheme {
+                MaroniTheme {
                     currentContent()
                 }
             }

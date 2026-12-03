@@ -8,7 +8,7 @@ import org.junit.Test
 
 class McpAppResultCacheTest {
     private val owner = McpAppResultOwner(
-        Uuid.random(), Uuid.random(), Uuid.random(), "call1", Uuid.random(), "tool",
+        Uuid.random(), Uuid.random(), Uuid.random(), "call1", Uuid.random(), "tool", "ui://dashboard/main",
     )
     private val connection = Any()
     private val result = buildJsonObject { put("private", "test") }
@@ -23,6 +23,7 @@ class McpAppResultCacheTest {
         assertNull(cache.get(token, owner.copy(invocationId = "call2"), connection))
         assertNull(cache.get(token, owner.copy(serverId = Uuid.random()), connection))
         assertNull(cache.get(token, owner.copy(toolName = "other"), connection))
+        assertNull(cache.get(token, owner.copy(resourceUri = "ui://dashboard/other"), connection))
         assertNull(cache.get(token, owner, Any()))
         assertNotEquals(token, cache.put(owner, connection, result))
     }

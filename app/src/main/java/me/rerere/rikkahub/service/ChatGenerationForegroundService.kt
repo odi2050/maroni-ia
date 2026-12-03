@@ -164,7 +164,7 @@ class ChatGenerationForegroundService : Service() {
 
     private fun buildNotification(generation: ActiveGeneration) =
         NotificationCompat.Builder(this, CHAT_LIVE_UPDATE_NOTIFICATION_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_rikkahub)
+            .setSmallIcon(R.drawable.ic_stat_maroni)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(
                 getString(
